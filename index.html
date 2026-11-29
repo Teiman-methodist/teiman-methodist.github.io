@@ -511,4 +511,9 @@ summary={"events": {"launch": {"days": {"sun": 210, "mon": 660, "tue": 1715, "we
   }
 })();
 </script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="js/live.js"></script>
+<script>TH.watchPublic(s=>{summary=s;if(view==="board")renderBoard()},s=>{settings=s;if(view==="board")renderBoard()});</script>
 </body></html>

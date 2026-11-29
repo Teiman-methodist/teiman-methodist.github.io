@@ -57,19 +57,38 @@ tr.sum td{background:var(--gold-soft);font-weight:800}
  <p class="note" id="upd">Figures as recorded by the harvest committee secretary up to 29 November 2026.</p>
  <p class="verse">“God loveth a cheerful giver.” — 2 Corinthians 9:7</p>
 </div>
-<script>const D={"total": 3050, "rank": 4, "leaders": 5000, "paid": 6, "members": 37, "others": [["Tuesday", 6400], ["Wednesday", 5100], ["Monday", 3410], ["Saturday", 3050], ["Thursday", 400], ["Sunday", 200], ["Friday", 0]], "rows": [["1", [["15 Mar 2026", 200], ["8 Nov 2026", 200]]], ["9", [["18 Nov 2026", 50]]], ["11", [["3 May 2026", 100], ["31 May 2026", 100], ["12 Jul 2026", 100], ["2 Aug 2026", 100], ["1 Nov 2026", 100], ["8 Nov 2026", 100]]], ["14", [["5 Apr 2026", 200], ["26 Apr 2026", 200], ["19 Jul 2026", 200]]], ["20", [["20 Nov 2026", 300]]], ["35", [["8 Nov 2026", 1000]]], ["group", [["22 Nov 2026", 100]]]]};
+<script>const D0={"total": 3050, "rank": 4, "leaders": 5000, "paid": 6, "members": 37, "others": [["Tuesday", 6400], ["Wednesday", 5100], ["Monday", 3410], ["Saturday", 3050], ["Thursday", 400], ["Sunday", 200], ["Friday", 0]], "rows": [["1", [["15 Mar 2026", 200], ["8 Nov 2026", 200]]], ["9", [["18 Nov 2026", 50]]], ["11", [["3 May 2026", 100], ["31 May 2026", 100], ["12 Jul 2026", 100], ["2 Aug 2026", 100], ["1 Nov 2026", 100], ["8 Nov 2026", 100]]], ["14", [["5 Apr 2026", 200], ["26 Apr 2026", 200], ["19 Jul 2026", 200]]], ["20", [["20 Nov 2026", 300]]], ["35", [["8 Nov 2026", 1000]]], ["group", [["22 Nov 2026", 100]]]]};
 const fmt=n=>"GH₵ "+Number(n).toLocaleString("en-GH");
 const ord=n=>n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]||"th");
 const $=id=>document.getElementById(id);
+function render(D){
 $("ovv").textContent=fmt(D.total);
 $("ovr").textContent=ord(D.rank)+" of 7 day-borns";
 $("events").innerHTML=D.others.map((o,i)=>`<li class="${o[0]==="Saturday"?"me":""}"><span><b>${o[0]} borns</b></span><span class="pos">${o[1]>0?ord(i+1):"–"}</span><span class="v">${fmt(o[1])}</span></li>`).join("");
-let h="";D.rows.forEach(([no,items])=>{let t=0;items.forEach((it,i)=>{t+=it[1];h+=`<tr><td>${i===0?(no==="group"?"Saturday Born (no name)":"No. "+no):""}</td><td>${it[0]}</td><td class="a">${it[1].toLocaleString("en-GH")}</td></tr>`});if(items.length>1)h+=`<tr class="sum"><td></td><td>Total for ${no==="group"?"group":"No. "+no}</td><td class="a">${t.toLocaleString("en-GH")}</td></tr>`});
+var h="";D.rows.forEach(([no,items])=>{let t=0;items.forEach((it,i)=>{t+=it[1];h+=`<tr><td>${i===0?(no==="group"?"Saturday Born (no name)":"No. "+no):""}</td><td>${it[0]}</td><td class="a">${it[1].toLocaleString("en-GH")}</td></tr>`});if(items.length>1)h+=`<tr class="sum"><td></td><td>Total for ${no==="group"?"group":"No. "+no}</td><td class="a">${t.toLocaleString("en-GH")}</td></tr>`});
 $("rows").innerHTML=h;
+}
+render(D0);
+const NAMES={sun:"Sunday",mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday"};
+const fd=s=>s?new Date(s+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+let LS=null,LT=null;
+function rebuild(){
+  if(!LS||!LT)return;
+  const days=LS.events.annual.days;
+  const others=Object.keys(NAMES).map(k=>[NAMES[k],days[k]||0]).sort((x,y)=>y[1]-x[1]);
+  const sat=days.sat||0;
+  render({total:sat,rank:1+others.filter(o=>o[1]>sat).length,others,rows:LT.rows.map(r=>[r.no,r.items.map(i=>[fd(i.date),i.amount])])});
+  const up=document.getElementById("upd");if(up&&LS.updatedAt)up.textContent="Figures as recorded by the harvest committee secretary. Last updated "+new Date(LS.updatedAt).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+".";
+}
 const target=new Date("2026-12-06T00:00:00Z");
 function tick(){let s=Math.max(0,Math.floor((target-Date.now())/1000));
  if(s===0){document.getElementById("ctitle").textContent="Today is the Annual Harvest!";}
  const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),c=s%60;
  [["cd",d],["ch",h],["cm",m],["cs",c]].forEach(([id,v])=>document.getElementById(id).textContent=String(v).padStart(id==="cd"?1:2,"0"))}
 tick();setInterval(tick,1000);
-</script></body></html>
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../js/live.js"></script>
+<script>TH.watchPublic(x=>{LS=x;rebuild()},null,x=>{LT=x;rebuild()});</script>
+</body></html>

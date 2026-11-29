@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Harvest Secretary · Teiman</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Source+Serif+4:wght@600&display=swap">
+<style>
+/* Layout: secretary's desk — entry form on the left, the ledger on the right, one column on phones */
+:root{--bg:#f4f7fb;--panel:#fff;--ink:#08172b;--muted:#34506f;--line:#c3d1e3;--navy:#0b3566;--red:#c8102e;--gold:#f2a900;--gold-soft:#fff3cf;--warn:#a5420c;--warn-soft:#fff0e4;--ok:#1d7a46;
+ --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:3px solid var(--navy);padding-bottom:12px}
+header img{width:58px;height:58px}
+header .t{flex:1 1 220px;min-width:0}
+.k{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{margin:2px 0 0;font:600 clamp(22px,3.4vw,32px)/1.15 var(--serif);color:var(--navy)}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.btn{border:2px solid var(--line);background:#fff;padding:8px 14px;border-radius:10px;font-weight:700}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn[disabled]{opacity:.5;cursor:default}
+.links{display:flex;gap:10px;flex-wrap:wrap;font-size:14px}
+.links a{color:var(--navy);font-weight:700}
+.gate{background:#fff;border:2px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;max-width:560px}
+.gate h2{margin:0;font:700 22px var(--body)}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{margin:0;font:700 18px var(--body)}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input,.field select{border:2px solid var(--line);background:#fff;border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);border:2px solid var(--warn);border-radius:10px;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select,.filters input{border:2px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;min-width:0}
+.tablebox{overflow-x:auto;border:2px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:#eef3f9;position:sticky;top:0}
+td.a{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--warn);color:var(--warn);background:var(--warn-soft)}
+.sm{display:block;color:var(--muted);font-size:12px;max-width:300px}
+.edit{border:0;background:none;color:var(--navy);font-weight:800;padding:2px 4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:20;max-width:90vw}
+.note{color:var(--muted);font-size:13px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="../img/logo.webp" alt="Mt. Zion Society, Teiman crest">
+    <div class="t"><div class="k">The Methodist Church Ghana · Mt. Zion Society, Teiman</div><h1>Harvest Secretary</h1></div>
+    <div class="who" id="who"></div>
+  </header>
+  <div class="links"><a href="../" target="_blank" rel="noopener">Open main board ↗</a><a href="../saturday-born/" target="_blank" rel="noopener">Open Saturday Born page ↗</a></div>
+
+  <section class="gate" id="gate">
+    <h2>Sign in to manage harvest records</h2>
+    <p class="note">Only the harvest secretary's Google account can add or change records. Members only see the public boards.</p>
+    <button class="btn primary" id="signin">Sign in with Google</button>
+    <p class="note" id="gatemsg"></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="grid" style="margin-top:18px">
+      <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+        <form class="card" id="form" autocomplete="off">
+          <h2 id="ftitle">Add a payment</h2>
+          <div class="two">
+            <div class="field"><label for="fReceipt">Receipt no.</label><input id="fReceipt" inputmode="numeric" placeholder="e.g. 4309"></div>
+            <div class="field"><label for="fDate">Date</label><input id="fDate" type="date"></div>
+          </div>
+          <div class="field"><label for="fName">Name or group</label><input id="fName" placeholder="e.g. Tuesday Born"></div>
+          <div class="two">
+            <div class="field"><label for="fDay">Day born</label><select id="fDay"></select></div>
+            <div class="field"><label for="fEvent">Harvest</label><select id="fEvent"></select></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="fAmount">Amount (GH₵)</label><input id="fAmount" type="number" min="0" step="0.01" inputmode="decimal"></div>
+            <div class="field" id="memberWrap"><label for="fMember">Saturday team no.</label><input id="fMember" inputmode="numeric" placeholder="Optional"></div>
+          </div>
+          <div class="field"><label for="fNote">Note</label><input id="fNote" placeholder="Optional, e.g. paid by MoMo"></div>
+          <label class="check"><input type="checkbox" id="fCheck"> Needs checking (keep off the public boards)</label>
+          <div class="row">
+            <button class="btn primary" type="submit" id="fSave">Save payment</button>
+            <button class="btn" type="button" id="fCancel" hidden>Cancel edit</button>
+            <button class="btn danger" type="button" id="fDelete" hidden>Delete</button>
+          </div>
+          <div class="confirm" id="delBox" hidden><span>Delete this payment for good?</span><button class="btn danger" type="button" id="delYes">Yes, delete</button><button class="btn" type="button" id="delNo">Keep it</button></div>
+        </form>
+        <div class="card">
+          <h2>Targets (GH₵)</h2>
+          <div class="two" id="targets"></div>
+          <button class="btn" id="saveTargets">Save targets</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2>All payments <span class="note" id="count"></span></h2><button class="btn" id="export">Download for Excel (.csv)</button></div>
+        <div class="filters">
+          <select id="qEvent" aria-label="Filter by harvest"></select>
+          <select id="qDay" aria-label="Filter by day born"></select>
+          <input id="qText" placeholder="Search name or receipt" aria-label="Search">
+        </div>
+        <div class="tablebox"><table><thead><tr><th>Receipt</th><th>Date</th><th>Name</th><th>Day</th><th>Harvest</th><th style="text-align:right">GH₵</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="7" class="note">Loading records…</td></tr></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../js/live.js"></script>
+<script>
+const SECRETARY="kwameankomah7@gmail.com";
+const DAYS=[["sun","Sunday"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"]];
+const EVENTS=[["launch","Harvest Launch"],["youth","Youth Harvest"],["men","Men's Harvest"],["women","Women's Harvest"],["annual","Annual Harvest"]];
+const OTHER=[["project","Church / building project (not counted)"],["y2025","2025 Harvest (not counted)"]];
+const $=id=>document.getElementById(id);
+const fmt=n=>"GH₵ "+Number(n||0).toLocaleString("en-GH",{maximumFractionDigits:2});
+const fdate=s=>s?new Date(s+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+const evName=k=>(EVENTS.concat(OTHER).find(e=>e[0]===k)||[k,k||"—"])[1];
+const dayName=k=>(DAYS.find(d=>d[0]===k)||["","Not stated"])[1];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3000)}
+
+TH.init();
+const auth=firebase.auth(), db=firebase.firestore();
+let entries=null, settings={targets:{}}, editing=null, unsub=null;
+
+function opts(id,list,first){$(id).innerHTML=(first?`<option value="">${first}</option>`:"")+list.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}
+opts("fDay",DAYS.concat([["","Not stated"]]));opts("fEvent",EVENTS.concat(OTHER));
+opts("qEvent",EVENTS.concat(OTHER),"All harvests");opts("qDay",DAYS.concat([["none","Not stated"]]),"All days");
+["qEvent","qDay","qText"].forEach(id=>$(id).addEventListener("input",render));
+$("fDay").addEventListener("change",()=>$("memberWrap").style.visibility=$("fDay").value==="sat"?"visible":"hidden");
+
+$("signin").addEventListener("click",async()=>{
+  $("gatemsg").textContent="";
+  try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+  catch(e){
+    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){try{await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}catch(e2){$("gatemsg").textContent="Sign-in failed: "+e2.message}}
+    else if(e.code!=="auth/popup-closed-by-user")$("gatemsg").textContent="Sign-in failed: "+e.message;
+  }
+});
+auth.onAuthStateChanged(u=>{
+  if(unsub){unsub();unsub=null}
+  if(!u){$("who").innerHTML="";$("gate").hidden=false;$("app").hidden=true;return}
+  $("who").innerHTML=`<span>${esc(u.email)}</span><button class="btn" id="signout">Sign out</button>`;
+  $("signout").onclick=()=>auth.signOut();
+  if(u.email!==SECRETARY){$("gate").hidden=false;$("app").hidden=true;$("gatemsg").textContent="This Google account can't change harvest records. Sign in with the secretary's account.";return}
+  $("gate").hidden=true;$("app").hidden=false;
+  unsub=db.collection("entries").onSnapshot(q=>{entries=q.docs.map(d=>({...d.data(),_id:d.id}));render()},e=>toast("Couldn't load records: "+e.message));
+  db.doc("public/settings").get().then(s=>{if(s.exists)settings=s.data();renderTargets()});
+  fillForm(null);
+});
+
+function render(){
+  if(!entries)return;
+  const qe=$("qEvent").value,qd=$("qDay").value,qt=$("qText").value.trim().toLowerCase();
+  const list=entries.filter(x=>(!qe||x.event===qe)&&(!qd||(qd==="none"?!x.day:x.day===qd))&&(!qt||((x.name||"")+" "+(x.receipt||"")).toLowerCase().includes(qt)))
+    .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.receipt||"").localeCompare(String(a.receipt||"")));
+  $("count").textContent=`· ${list.length} shown`;
+  $("rows").innerHTML=list.length?list.map(x=>`<tr class="${x.status==="check"?"chk":""}"><td>${esc(x.receipt)||"—"}</td><td>${fdate(x.date)||'<span class="note">—</span>'}</td><td>${esc(x.name)}${x.memberNo?` <span class="note">(Sat no. ${esc(x.memberNo)})</span>`:""}${x.note?`<span class="sm">${esc(x.note)}</span>`:""}</td><td>${dayName(x.day)}</td><td>${evName(x.event)}${x.status==="check"?' <span class="pill">Check</span>':""}</td><td class="a">${Number(x.amount||0).toLocaleString("en-GH")}</td><td><button class="edit" data-id="${esc(x._id)}">Edit</button></td></tr>`).join(""):`<tr><td colspan="7" class="note">No payments match.</td></tr>`;
+  const s=TH.computeSummary(entries).events;
+  const tot=Object.values(s).reduce((a,b)=>a+b.total,0);
+  $("stats").innerHTML=[["Total 2026",tot]].concat(EVENTS.map(e=>[e[1],s[e[0]].total])).map(([n,v])=>`<div class="stat"><span>${n}</span><b>${fmt(v)}</b></div>`).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".edit");if(b&&entries)fillForm(entries.find(x=>x._id===b.dataset.id))});
+
+function fillForm(x){
+  editing=x?x._id:null;
+  $("ftitle").textContent=x?`Edit ${x.receipt?"receipt "+x.receipt:"payment"}`:"Add a payment";
+  $("fReceipt").value=x?.receipt||"";$("fDate").value=x?.date||new Date().toISOString().slice(0,10);
+  $("fName").value=x?.name||"";$("fDay").value=x?.day||"";$("fEvent").value=x?.event||"annual";
+  $("fAmount").value=x?x.amount:"";$("fMember").value=x?.memberNo||"";$("fNote").value=x?.note||"";$("fCheck").checked=x?x.status==="check":false;
+  $("fCancel").hidden=!x;$("fDelete").hidden=!x;$("delBox").hidden=true;$("fSave").textContent=x?"Save changes":"Save payment";
+  $("memberWrap").style.visibility=$("fDay").value==="sat"?"visible":"hidden";
+  if(x)$("form").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function publish(list){
+  const batch=db.batch();
+  batch.set(db.doc("public/summary"),TH.computeSummary(list));
+  batch.set(db.doc("public/saturday"),TH.computeSaturday(list));
+  await batch.commit();
+}
+$("form").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const amt=parseFloat($("fAmount").value);
+  if(!$("fName").value.trim()){toast("Enter a name or group");return}
+  if(!(amt>=0)){toast("Enter the amount in cedis");return}
+  const data={receipt:$("fReceipt").value.trim(),date:$("fDate").value,name:$("fName").value.trim(),day:$("fDay").value,event:$("fEvent").value,amount:amt,
+    memberNo:$("fDay").value==="sat"?$("fMember").value.trim():"",note:$("fNote").value.trim(),status:$("fCheck").checked?"check":"ok",source:"secretary",updatedAt:new Date().toISOString()};
+  $("fSave").disabled=true;
+  try{
+    const id=editing||("p"+Date.now().toString(36));
+    await db.doc("entries/"+id).set(data);
+    await publish(entries.filter(x=>x._id!==id).concat([{...data,_id:id}]));
+    toast(editing?"Changes saved. Boards updated.":"Payment saved. Boards updated.");fillForm(null);
+  }catch(e){toast("Couldn't save: "+e.message)}
+  $("fSave").disabled=false;
+});
+$("fCancel").onclick=()=>fillForm(null);
+$("fDelete").onclick=()=>$("delBox").hidden=false;
+$("delNo").onclick=()=>$("delBox").hidden=true;
+$("delYes").onclick=async()=>{
+  const id=editing;if(!id)return;
+  try{await db.doc("entries/"+id).delete();await publish(entries.filter(x=>x._id!==id));toast("Payment deleted. Boards updated.");fillForm(null)}
+  catch(e){toast("Couldn't delete: "+e.message)}
+};
+function renderTargets(){$("targets").innerHTML=EVENTS.map(e=>`<div class="field"><label for="t_${e[0]}">${e[1]}</label><input id="t_${e[0]}" type="number" min="0" value="${(settings.targets||{})[e[0]]||0}"></div>`).join("")}
+$("saveTargets").onclick=async()=>{
+  const t={};EVENTS.forEach(e=>t[e[0]]=Math.max(0,+$("t_"+e[0]).value||0));
+  try{settings={...settings,targets:t};await db.doc("public/settings").set(settings);toast("Targets saved")}catch(e){toast("Couldn't save targets: "+e.message)}
+};
+$("export").onclick=()=>{
+  if(!entries)return;
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Receipt","Date","Name","Day born","Harvest","Amount (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),x.amount,x.memberNo,x.status==="ok"?"Counted":"Needs checking",x.note]));
+  const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teiman-harvest-2026.csv";document.body.appendChild(a);a.click();a.remove();
+};
+</script>
+</body>
+</html>
