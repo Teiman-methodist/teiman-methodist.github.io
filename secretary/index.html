@@ -78,6 +78,12 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
   </section>
 
   <section id="app" hidden>
+    <div class="card" id="importCard" hidden style="margin-bottom:18px;border-color:var(--gold);background:var(--gold-soft)">
+      <h2>Import your existing harvest records (one time)</h2>
+      <p class="note">The database is empty. Choose the file <b>teiman-harvest-records.json</b> from your Downloads › New folder (4) to bring in all records so far.</p>
+      <div class="row"><input type="file" id="importFile" accept=".json,application/json"><button class="btn primary" id="importBtn">Import records</button></div>
+      <p class="note" id="importMsg"></p>
+    </div>
     <div class="stats" id="stats"></div>
     <div class="grid" style="margin-top:18px">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
@@ -172,8 +178,26 @@ auth.onAuthStateChanged(u=>{
   fillForm(null);
 });
 
+$("importBtn").onclick=async()=>{
+  const f=$("importFile").files[0];
+  if(!f){$("importMsg").textContent="Choose the records file first.";return}
+  $("importBtn").disabled=true;$("importMsg").textContent="Importing…";
+  try{
+    const data=JSON.parse(await f.text());
+    const recs=data.entries||{};const ids=Object.keys(recs);
+    if(!ids.length)throw new Error("No records found in this file.");
+    for(let i=0;i<ids.length;i+=400){
+      const b=db.batch();ids.slice(i,i+400).forEach(id=>b.set(db.doc("entries/"+id),recs[id]));await b.commit();
+    }
+    if(data.settings){settings=data.settings;await db.doc("public/settings").set(settings);renderTargets()}
+    await publish(ids.map(id=>({...recs[id],_id:id})));
+    $("importMsg").textContent=`Imported ${ids.length} records. The public boards are now live.`;toast("Records imported");
+  }catch(e){$("importMsg").textContent="Import failed: "+e.message}
+  $("importBtn").disabled=false;
+};
 function render(){
   if(!entries)return;
+  $("importCard").hidden=entries.length>0;
   const qe=$("qEvent").value,qd=$("qDay").value,qt=$("qText").value.trim().toLowerCase();
   const list=entries.filter(x=>(!qe||x.event===qe)&&(!qd||(qd==="none"?!x.day:x.day===qd))&&(!qt||((x.name||"")+" "+(x.receipt||"")).toLowerCase().includes(qt)))
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.receipt||"").localeCompare(String(a.receipt||"")));
