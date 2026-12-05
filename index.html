@@ -116,10 +116,12 @@ header.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-botto
 .hdcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .hdcat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(6px)}
 .hdcat span{font:700 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.hdcat b{font:800 clamp(22px,2.6vw,30px)/1.1 var(--num);color:#fff}
+.hdcat b{font:800 clamp(22px,2.6vw,30px)/1.1 var(--num);color:var(--ink)}
 .hdcat.pl{border-style:dashed}
-.hdcat.pl b{color:var(--gold-hi)}
-.hdh{margin:6px 0 0;font:700 clamp(18px,2vw,22px)/1.2 var(--display);letter-spacing:.06em;color:var(--gold-hi)}
+.hdcat.pl b{color:var(--warn)}
+.hdcat.lv{border-color:var(--gold);background:var(--gold-soft)}
+.hdcat.gt{border:2px solid var(--navy,#0b3566)}
+.hdh{margin:6px 0 0;font:700 clamp(20px,2.2vw,26px)/1.2 var(--display);letter-spacing:.04em;color:var(--navy,#0b3566)}
 
 /* Projector (full screen) */
 body.show header.top .views,body.show .controls .check,body.show #updated{display:none}
@@ -365,12 +367,14 @@ function renderBoard(){
   if(current!=="hday"&&b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
   const cls=(i,v)=>v<=0?"":i===0?" first":i===1?" second":i===2?" third":"";
   html+=`<ol class="ranks">`+ranked.map((r,i)=>`<li class="row${cls(i,r.v)}${animate?" enter":""}" style="--i:${i}"><span class="pos num">${r.v>0?i+1:"–"}</span><span class="nm"><b>${r.n}</b><small>${r.a}</small></span><span class="track"><i data-w="${(r.v/max*100).toFixed(1)}" style="width:${animate?0:(r.v/max*100).toFixed(1)}%"></i></span><span class="val num">${C(r.v)}</span></li>`).join("");
-  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>${current==="hday"?"Offertory, levies, chairpersons and other items":"Harvest-day cash and other gifts, counted in the total"}</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
+  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>${current==="hday"?"Levies, chairpersons and other items":"Harvest-day cash and other gifts, counted in the total"}</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
   html+=`</ol>`;
   if(current==="hday"){
     const CATS=window.TH?.CATS||[];
     html+=`<h2 class="hdh">Received on Harvest Day</h2><div class="hdcats">`+CATS.filter(c=>c.k!=="pledge").map(c=>`<div class="hdcat"><span>${c.n}</span><b class="num">${fmt(b.cats?.[c.k])}</b></div>`).join("")+
-      `<div class="hdcat pl"><span>Pledges · not yet paid${b.pledgeCount?` (${b.pledgeCount})`:""}</span><b class="num">${fmt(b.pledged)}</b></div></div>`;
+      `</div><div class="hdcats" style="margin-top:10px"><div class="hdcat gt"><span>Total received</span><b class="num">${fmt(b.total)}</b></div><div class="hdcat pl"><span>Pledges total · not yet paid${b.pledgeCount?` (${b.pledgeCount})`:""}</span><b class="num">${fmt(b.pledged)}</b></div><div class="hdcat gt"><span>Grand total with pledges</span><b class="num">${fmt((b.total||0)+(b.pledged||0))}</b></div></div>`;
+    const orgs=(window.TH?.ORGS||[]).map(o=>({o,v:b.orgs?.[o]||0})).sort((x,y)=>y.v-x.v);
+    html+=`<h2 class="hdh">Organisational Levies</h2><div class="hdcats">`+orgs.map((x,i)=>`<div class="hdcat${i===0&&x.v>0?" lv":""}"><span>${i===0&&x.v>0?"Leading · ":""}${x.o}</span><b class="num">${fmt(x.v)}</b></div>`).join("")+`</div>`;
   }
   html+=`<p class="verse">“Bring ye all the tithes into the storehouse, that there may be meat in mine house.”<b>Malachi 3:10</b></p>`;
   $("boardBody").innerHTML=html;
