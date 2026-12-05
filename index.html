@@ -215,6 +215,20 @@ th{background:#eef3f9}
 .cdk{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:14px}
 .cdt{font:800 clamp(22px,3vw,34px)/1 var(--num)}
 .cdt small{font-size:.55em;font-weight:700;opacity:.8;margin:0 10px 0 3px}
+/* Zoom for small projectors */
+.zoom{display:flex;align-items:center;gap:6px}
+.zoom .btn{min-width:48px;min-height:44px;font-size:18px;font-weight:800}
+.zoom span{min-width:4.5ch;text-align:center;font-weight:800}
+.zoomfab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:none;gap:6px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+body.show .zoomfab{display:flex;opacity:.35;transition:opacity .3s}
+body.show .zoomfab:hover,body.show .zoomfab:focus-within{opacity:1}
+/* Projector: larger labels and figures when in full screen */
+body.show .hdcat span,body.show .totals .k,body.show .lead .k{font-size:16px;letter-spacing:.1em}
+body.show .hdcat b{font-size:clamp(30px,3.6vw,46px)}
+body.show .row .nm small{font-size:18px}
+body.show .tab b{font-size:18px}
+body.show .tab small{font-size:14px}
+body.show .totals .sub{font-size:19px}
 </style>
 
 <div class="stage" aria-hidden="true"><span class="beam" style="--x:8%;--r:18deg;--d:0s"></span><span class="beam" style="--x:58%;--r:-16deg;--d:-5s"></span><span class="beam" style="--x:32%;--r:6deg;--d:-9s"></span><canvas id="dust"></canvas><div class="grain"></div><div class="vignette"></div></div>
@@ -240,6 +254,7 @@ th{background:#eef3f9}
       <span class="note" id="updated"></span>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <label class="check"><input type="checkbox" id="rotate"> Change event every 15 seconds</label>
+        <div class="zoom" role="group" aria-label="Text size"><button class="btn" id="zOut" aria-label="Make everything smaller">A−</button><span class="num" id="zVal">100%</span><button class="btn" id="zIn" aria-label="Make everything bigger">A+</button></div>
         <button class="btn" id="fs">Full screen</button>
       </div>
     </div>
@@ -535,5 +550,24 @@ summary={"events": {"launch": {"days": {"sun": 210, "mon": 660, "tue": 1715, "we
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="js/live.js"></script>
+<script>
+/* Zoom: A−/A+ buttons, keys + − 0, remembered on this device */
+(function(){
+  const box=document.querySelector("body > .wrap")||document.querySelector(".wrap");
+  let z=1;try{z=parseFloat(localStorage.getItem("thZoom"))||1}catch(e){}
+  const fab=document.createElement("div");fab.className="zoomfab";fab.setAttribute("role","group");fab.setAttribute("aria-label","Text size");
+  fab.innerHTML='<button class="btn" data-z="-1" aria-label="Make everything smaller">A−</button><button class="btn" data-z="0" aria-label="Reset size">100%</button><button class="btn" data-z="1" aria-label="Make everything bigger">A+</button>';
+  fab.querySelectorAll(".btn").forEach(b=>{b.style.minWidth="52px";b.style.minHeight="46px";b.style.fontWeight="800";b.style.fontSize="18px"});
+  document.body.appendChild(fab);
+  function apply(){z=Math.min(2.5,Math.max(0.6,Math.round(z*10)/10));box.style.zoom=z;const t=Math.round(z*100)+"%";const v=document.getElementById("zVal");if(v)v.textContent=t;fab.querySelector('[data-z="0"]').textContent=t;try{localStorage.setItem("thZoom",z)}catch(e){}}
+  function step(d){z=d===0?1:z+d*0.1;apply()}
+  document.getElementById("zIn").addEventListener("click",()=>step(1));
+  document.getElementById("zOut").addEventListener("click",()=>step(-1));
+  fab.addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(b)step(+b.dataset.z)});
+  document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||/input|select|textarea/i.test(e.target.tagName))return;
+    if(e.key==="+"||e.key==="="){step(1);e.preventDefault()}else if(e.key==="-"||e.key==="_"){step(-1);e.preventDefault()}else if(e.key==="0"){step(0);e.preventDefault()}});
+  apply();
+})();
+</script>
 <script>if(new Date().toISOString().slice(0,10)===TH.HARVEST_DAY)current="hday";TH.watchPublic(s=>{summary=s;if(view==="board")renderBoard()},s=>{settings=s;if(view==="board")renderBoard()});</script>
 </body></html>

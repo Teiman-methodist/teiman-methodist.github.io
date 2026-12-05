@@ -90,7 +90,7 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
     <div class="t"><div class="k">The Methodist Church Ghana · Mt. Zion Society, Teiman</div><h1>Harvest Secretary</h1></div>
     <div class="who" id="who"></div>
   </header>
-  <div class="links"><a href="../" target="_blank" rel="noopener">Open main board ↗</a><a href="../saturday-born/" target="_blank" rel="noopener">Open Saturday Born page ↗</a></div>
+  <div class="links" id="links" hidden><a href="../" target="_blank" rel="noopener">Open main board ↗</a><a href="../saturday-born/" target="_blank" rel="noopener">Open Saturday Born page ↗</a></div>
 
   <section class="gate" id="gate">
     <h2>Sign in to manage harvest records</h2>
@@ -210,11 +210,11 @@ $("signin").addEventListener("click",async()=>{
 });
 auth.onAuthStateChanged(u=>{
   if(unsub){unsub();unsub=null}
-  if(!u){$("who").innerHTML="";$("gate").hidden=false;$("app").hidden=true;return}
+  if(!u){$("links").hidden=true;$("who").innerHTML="";$("gate").hidden=false;$("app").hidden=true;return}
   $("who").innerHTML=`<span>${esc(u.email)}</span><button class="btn" id="signout">Sign out</button>`;
   $("signout").onclick=()=>auth.signOut();
-  if(u.email!==SECRETARY){$("gate").hidden=false;$("app").hidden=true;$("gatemsg").textContent="This Google account can't change harvest records. Sign in with the secretary's account.";return}
-  $("gate").hidden=true;$("app").hidden=false;
+  if(u.email!==SECRETARY){$("links").hidden=true;$("gate").hidden=false;$("app").hidden=true;$("gatemsg").textContent="This Google account can't change harvest records. Sign in with the secretary's account.";return}
+  $("gate").hidden=true;$("app").hidden=false;$("links").hidden=false;
   unsub=db.collection("entries").onSnapshot(q=>{entries=q.docs.map(d=>({...d.data(),_id:d.id}));render()},e=>toast("Couldn't load records: "+e.message));
   db.doc("public/settings").get().then(s=>{if(s.exists)settings=s.data();renderTargets()});
   fillForm(null);
