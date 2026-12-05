@@ -11,6 +11,19 @@ window.TH = (function () {
   };
   const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
   const EVENTS = ["launch", "youth", "men", "women", "annual"];
+  /* Harvest-day counting categories (Annual Harvest, Sunday 6 Dec 2026). "day" = must be tied to a day born. */
+  const HARVEST_DAY = "2026-12-06";
+  const CATS = [
+    { k: "chair", n: "Chairman, Co-Chairpersons & Supporters" },
+    { k: "envelope", n: "Day-Born Envelopes", day: true },
+    { k: "levy", n: "Organisational Levies" },
+    { k: "children", n: "Children Levies" },
+    { k: "appeal", n: "Appeal for Funds (Day-Born)", day: true },
+    { k: "offertory", n: "Offertory" },
+    { k: "song", n: "Song Ministration" },
+    { k: "pledge", n: "Pledges (promised, not yet paid)" },
+    { k: "other", n: "Other" }
+  ];
   let app = null;
   function init() {
     if (!window.firebase) return null;
@@ -20,13 +33,23 @@ window.TH = (function () {
   function computeSummary(list) {
     const ev = {};
     EVENTS.forEach(e => ev[e] = { days: Object.fromEntries(DAYS.map(d => [d, 0])), unassigned: 0, total: 0, count: 0 });
+    /* What was received on harvest day itself, split by category and by day born */
+    const hd = { days: Object.fromEntries(DAYS.map(d => [d, 0])), unassigned: 0, total: 0, count: 0,
+      cats: Object.fromEntries(CATS.map(c => [c.k, 0])), pledged: 0, pledgeCount: 0 };
     list.forEach(x => {
-      if (x.status !== "ok" || !ev[x.event]) return;
-      const b = ev[x.event], a = Number(x.amount) || 0;
+      if (x.status !== "ok") return;
+      const a = Number(x.amount) || 0;
+      if (x.cat === "pledge") { hd.pledged += a; hd.pledgeCount++; return; } /* promises are shown, not counted as money received */
+      if (x.cat && hd.cats[x.cat] !== undefined) {
+        hd.cats[x.cat] += a; hd.total += a; hd.count++;
+        if (hd.days[x.day] !== undefined) hd.days[x.day] += a; else hd.unassigned += a;
+      }
+      if (!ev[x.event]) return;
+      const b = ev[x.event];
       if (b.days[x.day] !== undefined) b.days[x.day] += a; else b.unassigned += a;
       b.total += a; b.count++;
     });
-    return { events: ev, updatedAt: new Date().toISOString() };
+    return { events: ev, harvestDay: hd, updatedAt: new Date().toISOString() };
   }
   /* Saturday annual-harvest advance payments, by team-list number (no names) */
   function computeSaturday(list) {
@@ -49,5 +72,5 @@ window.TH = (function () {
     if (onSettings) db.doc("public/settings").onSnapshot(s => s.exists && onSettings(s.data()), () => {});
     if (onSaturday) db.doc("public/saturday").onSnapshot(s => s.exists && onSaturday(s.data()), () => {});
   }
-  return { config, DAYS, EVENTS, init, computeSummary, computeSaturday, watchPublic };
+  return { config, DAYS, EVENTS, CATS, HARVEST_DAY, init, computeSummary, computeSaturday, watchPublic };
 })();

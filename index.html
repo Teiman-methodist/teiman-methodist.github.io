@@ -112,6 +112,14 @@ header.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-botto
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:32px;text-align:center;color:var(--muted)}
 .verse{text-align:center;font:italic 400 clamp(15px,1.6vw,19px)/1.4 var(--serif);color:var(--muted);margin:4px 0 0}
 .verse b{font:700 12px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);display:block;margin-top:6px;font-style:normal}
+/* Harvest-day breakdown */
+.hdcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.hdcat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(6px)}
+.hdcat span{font:700 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hdcat b{font:800 clamp(22px,2.6vw,30px)/1.1 var(--num);color:#fff}
+.hdcat.pl{border-style:dashed}
+.hdcat.pl b{color:var(--gold-hi)}
+.hdh{margin:6px 0 0;font:700 clamp(18px,2vw,22px)/1.2 var(--display);letter-spacing:.06em;color:var(--gold-hi)}
 
 /* Projector (full screen) */
 body.show header.top .views,body.show .controls .check,body.show #updated{display:none}
@@ -318,6 +326,7 @@ function computeSummary(list){
 }
 function eventData(sum,k){
   if(!sum)return null;
+  if(k==="hday")return sum.harvestDay||{days:Object.fromEntries(DAYS.map(d=>[d.k,0])),unassigned:0,total:0,count:0,cats:{},pledged:0};
   if(k!=="overall")return sum.events[k];
   const o={days:Object.fromEntries(DAYS.map(d=>[d.k,0])),unassigned:0,total:0,count:0};
   EVENTS.forEach(e=>{const b=sum.events[e.k];if(!b)return;DAYS.forEach(d=>o.days[d.k]+=b.days[d.k]||0);o.unassigned+=b.unassigned||0;o.total+=b.total||0;o.count+=b.count||0});
@@ -326,7 +335,7 @@ function eventData(sum,k){
 function activeSummary(){return (canEdit&&entries)?computeSummary(entries):summary}
 
 function renderTabs(){
-  const t=[{k:"overall",n:"Overall",s:"All of 2026"}].concat(EVENTS.map(e=>({k:e.k,n:e.n,s:fdate(e.d)})));
+  const t=[{k:"overall",n:"Overall",s:"All of 2026"}].concat(EVENTS.map(e=>({k:e.k,n:e.n,s:fdate(e.d)})),[{k:"hday",n:"Harvest Day",s:"Live count · 6 Dec"}]);
   $("tabs").innerHTML=t.map(x=>`<button class="tab" role="tab" data-k="${x.k}" aria-selected="${x.k===current}"><b>${x.n}</b><small>${x.s}</small></button>`).join("");
 }
 let lastAnimKey=null;
@@ -342,22 +351,28 @@ function renderBoard(){
   const ranked=DAYS.map(d=>({...d,v:b.days[d.k]||0})).sort((a,c)=>c.v-a.v);
   const max=Math.max(1,...ranked.map(r=>r.v));
   const split=b.total-(b.unassigned||0);
-  const top=ranked[0];const tgt=current==="overall"?EVENTS.reduce((s,e)=>s+(settings?.targets?.[e.k]||0),0):(settings?.targets?.[current]||0);
-  const evLabel=current==="overall"?"Harvest 2026 so far":evName(current);
+  const top=ranked[0];const tgt=current==="hday"?0:current==="overall"?EVENTS.reduce((s,e)=>s+(settings?.targets?.[e.k]||0),0):(settings?.targets?.[current]||0);
+  const evLabel=current==="overall"?"Harvest 2026 so far":current==="hday"?"Harvest Day":evName(current);
   const pct=tgt?Math.min(100,b.total/tgt*100):0;
   const animKey=current+"|"+b.total;const animate=animKey!==lastAnimKey;lastAnimKey=animKey;
   const C=(v)=>animate?`<span class="cu" data-v="${v}">${fmt(0)}</span>`:fmt(v);
   let html=`<div class="boardhead">`+
    (top.v>0?`<div class="lead"><span class="k">${CROWN} Leading · ${evLabel}</span><span class="who">${top.n} Borns</span><span class="akan">${top.a}</span><span class="amt num">${C(top.v)}</span></div>`
           :`<div class="lead empty-lead"><span class="k">${evLabel}</span><span class="who">Awaiting gifts</span><span class="akan">Results appear here once payments are recorded</span></div>`)+
-   `<div class="totals"><span class="k">Total raised</span><span class="big num">${C(b.total)}</span>`+
+   `<div class="totals"><span class="k">${current==="hday"?"Received today":"Total raised"}</span><span class="big num">${C(b.total)}</span>`+
    (tgt?`<div class="prog" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${pct}" style="width:${animate?0:pct}%"></i></div><span class="sub num">${pct.toFixed(1)}% of ${fmt(tgt)} target · ${fmt(Math.max(0,tgt-b.total))} to go</span>`
-        :`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
-  if(b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
+        :current==="hday"?`<span class="sub num">Annual Harvest so far: ${fmt(sum?.events?.annual?.total)}${settings?.targets?.annual?` of ${fmt(settings.targets.annual)} target`:""}</span>`:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
+  if(current!=="hday"&&b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
   const cls=(i,v)=>v<=0?"":i===0?" first":i===1?" second":i===2?" third":"";
   html+=`<ol class="ranks">`+ranked.map((r,i)=>`<li class="row${cls(i,r.v)}${animate?" enter":""}" style="--i:${i}"><span class="pos num">${r.v>0?i+1:"–"}</span><span class="nm"><b>${r.n}</b><small>${r.a}</small></span><span class="track"><i data-w="${(r.v/max*100).toFixed(1)}" style="width:${animate?0:(r.v/max*100).toFixed(1)}%"></i></span><span class="val num">${C(r.v)}</span></li>`).join("");
-  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>Harvest-day cash and other gifts, counted in the total</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
-  html+=`</ol><p class="verse">“Bring ye all the tithes into the storehouse, that there may be meat in mine house.”<b>Malachi 3:10</b></p>`;
+  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>${current==="hday"?"Offertory, levies, chairpersons and other items":"Harvest-day cash and other gifts, counted in the total"}</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
+  html+=`</ol>`;
+  if(current==="hday"){
+    const CATS=window.TH?.CATS||[];
+    html+=`<h2 class="hdh">Received on Harvest Day</h2><div class="hdcats">`+CATS.filter(c=>c.k!=="pledge").map(c=>`<div class="hdcat"><span>${c.n}</span><b class="num">${fmt(b.cats?.[c.k])}</b></div>`).join("")+
+      `<div class="hdcat pl"><span>Pledges · not yet paid${b.pledgeCount?` (${b.pledgeCount})`:""}</span><b class="num">${fmt(b.pledged)}</b></div></div>`;
+  }
+  html+=`<p class="verse">“Bring ye all the tithes into the storehouse, that there may be meat in mine house.”<b>Malachi 3:10</b></p>`;
   $("boardBody").innerHTML=html;
   if(animate){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -466,7 +481,7 @@ function setView(v){
 /* Events */
 $("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;current=b.dataset.k;renderBoard()});
 $("fs").addEventListener("click",async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){toast("Full screen is not available here. Use your browser's full-screen key (F11).")}});
-$("rotate").addEventListener("change",e=>{clearInterval(rotTimer);if(e.target.checked){const keys=["overall"].concat(EVENTS.map(x=>x.k));rotTimer=setInterval(()=>{current=keys[(keys.indexOf(current)+1)%keys.length];renderBoard()},15000)}});
+$("rotate").addEventListener("change",e=>{clearInterval(rotTimer);if(e.target.checked){const keys=["overall"].concat(EVENTS.map(x=>x.k),["hday"]);rotTimer=setInterval(()=>{current=keys[(keys.indexOf(current)+1)%keys.length];renderBoard()},15000)}});
 $("vBoard").addEventListener("click",()=>setView("board"));
 $("vSec").addEventListener("click",()=>setView("secretary"));
 $("form").addEventListener("submit",saveEntry);
@@ -515,5 +530,5 @@ summary={"events": {"launch": {"days": {"sun": 210, "mon": 660, "tue": 1715, "we
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="js/live.js"></script>
-<script>TH.watchPublic(s=>{summary=s;if(view==="board")renderBoard()},s=>{settings=s;if(view==="board")renderBoard()});</script>
+<script>if(new Date().toISOString().slice(0,10)===TH.HARVEST_DAY)current="hday";TH.watchPublic(s=>{summary=s;if(view==="board")renderBoard()},s=>{settings=s;if(view==="board")renderBoard()});</script>
 </body></html>

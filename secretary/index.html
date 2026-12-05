@@ -59,6 +59,28 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .edit{border:0;background:none;color:var(--navy);font-weight:800;padding:2px 4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:20;max-width:90vw}
 .note{color:var(--muted);font-size:13px;margin:0}
+/* Harvest-day counting pad */
+.hd{border-color:var(--navy);gap:14px}
+.hd h2{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px;min-height:44px;text-align:left}
+.chip small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip[aria-pressed="true"] small{color:#d6e4f5}
+.chip.need{border-color:var(--warn);background:var(--warn-soft)}
+.hdrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:10px;align-items:end}
+@media (max-width:700px){.hdrow{grid-template-columns:1fr}}
+.hdrow .field input{font-size:22px;font-weight:800;padding:10px 12px}
+.hdrow #hName{font-size:16px;font-weight:600}
+.hdsave{height:52px;font-size:17px;padding:0 22px}
+.hdgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mini{border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.mini h3{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mini table{min-width:0;font-size:14px}
+.mini td{padding:5px 4px}
+.mini tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.mini tr.win td{background:var(--gold-soft)}
+.undo{border:0;background:none;color:var(--warn);font-weight:800;padding:2px 4px}
 </style>
 </head>
 <body>
@@ -85,6 +107,22 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
       <p class="note" id="importMsg"></p>
     </div>
     <div class="stats" id="stats"></div>
+    <form class="card hd" id="hd" autocomplete="off" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><h2>Harvest Day counting · Sunday 6 December</h2><span class="note">Each amount you save goes straight to the board.</span></div>
+      <div class="field"><label>1 · What is being counted?</label><div class="chips" id="hdCats"></div></div>
+      <div class="field"><label id="hdDayLbl">2 · Day born</label><div class="chips" id="hdDays"></div></div>
+      <div class="hdrow">
+        <div class="field"><label for="hName" id="hNameLbl">Name (optional)</label><input id="hName" list="hNames" placeholder="e.g. Men's Fellowship"><datalist id="hNames"></datalist></div>
+        <div class="field"><label for="hAmount">3 · Amount (GH₵)</label><input id="hAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+        <button class="btn primary hdsave" type="submit" id="hSave">Add</button>
+      </div>
+      <p class="note" id="hdHint"></p>
+      <div class="hdgrid">
+        <div class="mini"><h3>Received today, by item</h3><table><tbody id="hdCatTbl"></tbody></table></div>
+        <div class="mini"><h3>Today's day-born race</h3><table><tbody id="hdDayTbl"></tbody></table></div>
+        <div class="mini"><h3>Last amounts keyed in</h3><table><tbody id="hdLast"></tbody></table></div>
+      </div>
+    </form>
     <div class="grid" style="margin-top:18px">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <form class="card" id="form" autocomplete="off">
@@ -197,12 +235,13 @@ $("importBtn").onclick=async()=>{
 };
 function render(){
   if(!entries)return;
+  hdRenderTally();
   $("importCard").hidden=entries.length>0;
   const qe=$("qEvent").value,qd=$("qDay").value,qt=$("qText").value.trim().toLowerCase();
   const list=entries.filter(x=>(!qe||x.event===qe)&&(!qd||(qd==="none"?!x.day:x.day===qd))&&(!qt||((x.name||"")+" "+(x.receipt||"")).toLowerCase().includes(qt)))
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.receipt||"").localeCompare(String(a.receipt||"")));
   $("count").textContent=`· ${list.length} shown`;
-  $("rows").innerHTML=list.length?list.map(x=>`<tr class="${x.status==="check"?"chk":""}"><td>${esc(x.receipt)||"—"}</td><td>${fdate(x.date)||'<span class="note">—</span>'}</td><td>${esc(x.name)}${x.memberNo?` <span class="note">(Sat no. ${esc(x.memberNo)})</span>`:""}${x.note?`<span class="sm">${esc(x.note)}</span>`:""}</td><td>${dayName(x.day)}</td><td>${evName(x.event)}${x.status==="check"?' <span class="pill">Check</span>':""}</td><td class="a">${Number(x.amount||0).toLocaleString("en-GH")}</td><td><button class="edit" data-id="${esc(x._id)}">Edit</button></td></tr>`).join(""):`<tr><td colspan="7" class="note">No payments match.</td></tr>`;
+  $("rows").innerHTML=list.length?list.map(x=>`<tr class="${x.status==="check"?"chk":""}"><td>${esc(x.receipt)||"—"}</td><td>${fdate(x.date)||'<span class="note">—</span>'}</td><td>${esc(x.name)}${x.memberNo?` <span class="note">(Sat no. ${esc(x.memberNo)})</span>`:""}${x.note?`<span class="sm">${esc(x.note)}</span>`:""}</td><td>${dayName(x.day)}</td><td>${evName(x.event)}${x.cat?`<span class="sm">${esc(catName(x.cat))}</span>`:""}${x.status==="check"?' <span class="pill">Check</span>':""}</td><td class="a">${Number(x.amount||0).toLocaleString("en-GH")}</td><td><button class="edit" data-id="${esc(x._id)}">Edit</button></td></tr>`).join(""):`<tr><td colspan="7" class="note">No payments match.</td></tr>`;
   const s=TH.computeSummary(entries).events;
   const tot=Object.values(s).reduce((a,b)=>a+b.total,0);
   $("stats").innerHTML=[["Total 2026",tot]].concat(EVENTS.map(e=>[e[1],s[e[0]].total])).map(([n,v])=>`<div class="stat"><span>${n}</span><b>${fmt(v)}</b></div>`).join("");
@@ -232,6 +271,8 @@ $("form").addEventListener("submit",async ev=>{
   if(!(amt>=0)){toast("Enter the amount in cedis");return}
   const data={receipt:$("fReceipt").value.trim(),date:$("fDate").value,name:$("fName").value.trim(),day:$("fDay").value,event:$("fEvent").value,amount:amt,
     memberNo:$("fDay").value==="sat"?$("fMember").value.trim():"",note:$("fNote").value.trim(),status:$("fCheck").checked?"check":"ok",source:"secretary",updatedAt:new Date().toISOString()};
+  const prev=editing&&entries.find(x=>x._id===editing);
+  if(prev&&prev.cat)data.cat=prev.cat;
   $("fSave").disabled=true;
   try{
     const id=editing||("p"+Date.now().toString(36));
@@ -241,6 +282,63 @@ $("form").addEventListener("submit",async ev=>{
   }catch(e){toast("Couldn't save: "+e.message)}
   $("fSave").disabled=false;
 });
+
+/* ---------- Harvest-day counting pad ---------- */
+const CATS=TH.CATS, HDATE=TH.HARVEST_DAY;
+const catName=k=>(CATS.find(c=>c.k===k)||{n:""}).n;
+const NAME_HINTS={chair:["Nana Appiagyei Dankawoso I (Chairman)","Mr. Kwadwo Mpiani (Co-Chairperson)","Sis. Grace Yaa Asamoah (Co-Chairperson)","Sis. Beatrice Danquah","Sis. Patience Korkor Coffie","Sis. Linda Ankomah","Bro. Daniel Sowah","Sis. Nana Adwoa Markin"],
+  levy:["Men's Fellowship","Women's Fellowship","Youth Fellowship","Choir","Singing Band","Guild","Bible Class"],children:["Sunday School","Junior Youth"],
+  pledge:[],other:[],song:["Choir","Singing Band"]};
+const NAME_LABEL={chair:"Who gave",levy:"Organisation",children:"Group / class",pledge:"Who pledged",other:"What is it for",song:"Group"};
+let hd={cat:"envelope",day:""};
+function hdRenderPad(){
+  $("hdCats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${hd.cat===c.k}">${c.n}${c.day?"<small>needs a day born</small>":""}</button>`).join("");
+  const need=(CATS.find(c=>c.k===hd.cat)||{}).day;
+  $("hdDays").innerHTML=DAYS.map(d=>`<button type="button" class="chip${need&&!hd.day?" need":""}" data-day="${d[0]}" aria-pressed="${hd.day===d[0]}">${d[1]}</button>`).join("")+(need?"":`<button type="button" class="chip" data-day="" aria-pressed="${hd.day===""}">No day born</button>`);
+  $("hdDayLbl").textContent=need?"2 · Day born (required)":"2 · Day born (if it belongs to one)";
+  $("hNameLbl").textContent=(NAME_LABEL[hd.cat]||"Name")+" (optional)";
+  $("hNames").innerHTML=(NAME_HINTS[hd.cat]||[]).map(n=>`<option value="${esc(n)}">`).join("");
+  $("hdHint").textContent=hd.cat==="pledge"?"Pledges are listed on the board but are not added to money received until they are paid. When a pledge is paid, key it in under its real item.":"Type the amount and press Enter. The item and day stay selected, so you can key in the next count straight away.";
+}
+$("hdCats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;hd.cat=b.dataset.cat;hd.day="";hdRenderPad();$("hAmount").focus()});
+$("hdDays").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;hd.day=b.dataset.day;hdRenderPad();$("hAmount").focus()});
+$("hd").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const amt=parseFloat($("hAmount").value);
+  if(!(amt>0)){toast("Type the amount in cedis");$("hAmount").focus();return}
+  const c=CATS.find(x=>x.k===hd.cat);
+  if(c.day&&!hd.day){toast("Pick the day born for "+c.n);return}
+  if(!entries){toast("Records are still loading");return}
+  const nm=$("hName").value.trim();
+  const data={receipt:"",date:HDATE,name:nm||(c.n+(hd.day?" · "+dayName(hd.day)+" Born":"")),day:hd.day,event:"annual",cat:hd.cat,amount:amt,
+    memberNo:"",note:"Harvest day count",status:"ok",source:"harvestday",updatedAt:new Date().toISOString()};
+  $("hSave").disabled=true;
+  try{
+    const id="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await db.doc("entries/"+id).set(data);
+    await publish(entries.filter(x=>x._id!==id).concat([{...data,_id:id}]));
+    toast(`${fmt(amt)} added · ${c.n}${hd.day?" · "+dayName(hd.day):""}`);
+    $("hAmount").value="";$("hName").value="";
+  }catch(e){toast("Couldn't save: "+e.message)}
+  $("hSave").disabled=false;$("hAmount").focus();
+});
+function hdRenderTally(){
+  if(!entries)return;
+  const s=TH.computeSummary(entries).harvestDay;
+  $("hdCatTbl").innerHTML=CATS.filter(c=>c.k!=="pledge").map(c=>`<tr><td>${c.n}</td><td class="a">${Number(s.cats[c.k]||0).toLocaleString("en-GH")}</td></tr>`).join("")+
+    `<tr class="tot"><td>Total received today (GH₵)</td><td class="a">${Number(s.total||0).toLocaleString("en-GH")}</td></tr><tr><td>Pledges (not yet paid)</td><td class="a">${Number(s.pledged||0).toLocaleString("en-GH")}</td></tr>`;
+  const r=DAYS.map(d=>({k:d[0],n:d[1],v:s.days[d[0]]||0})).sort((a,b)=>b.v-a.v);
+  $("hdDayTbl").innerHTML=r.map((d,i)=>`<tr class="${i===0&&d.v>0?"win":""}"><td>${d.v>0?i+1:"–"}. ${d.n}</td><td class="a">${d.v.toLocaleString("en-GH")}</td></tr>`).join("")+`<tr><td>Not tied to a day born</td><td class="a">${Number(s.unassigned||0).toLocaleString("en-GH")}</td></tr>`;
+  const last=entries.filter(x=>x.cat).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).slice(0,8);
+  $("hdLast").innerHTML=last.length?last.map(x=>`<tr><td>${esc(catName(x.cat))}${x.day?" · "+dayName(x.day):""}<span class="sm">${esc(x.name)}</span></td><td class="a">${Number(x.amount).toLocaleString("en-GH")}</td><td><button type="button" class="edit" data-id="${esc(x._id)}">Edit</button><button type="button" class="undo" data-undo="${esc(x._id)}">Remove</button></td></tr>`).join(""):`<tr><td class="note">Nothing keyed in yet.</td></tr>`;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-undo]");if(!b||!entries)return;
+  const x=entries.find(y=>y._id===b.dataset.undo);if(!x)return;
+  if(!confirm(`Remove ${fmt(x.amount)} (${catName(x.cat)}${x.day?" · "+dayName(x.day):""})?`))return;
+  try{await db.doc("entries/"+x._id).delete();await publish(entries.filter(y=>y._id!==x._id));toast("Removed. Board updated.")}catch(err){toast("Couldn't remove: "+err.message)}
+});
+hdRenderPad();
 $("fCancel").onclick=()=>fillForm(null);
 $("fDelete").onclick=()=>$("delBox").hidden=false;
 $("delNo").onclick=()=>$("delBox").hidden=true;
@@ -257,7 +355,7 @@ $("saveTargets").onclick=async()=>{
 $("export").onclick=()=>{
   if(!entries)return;
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const rows=[["Receipt","Date","Name","Day born","Harvest","Amount (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),x.amount,x.memberNo,x.status==="ok"?"Counted":"Needs checking",x.note]));
+  const rows=[["Receipt","Date","Name","Day born","Harvest","Harvest-day item","Amount (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),catName(x.cat),x.amount,x.memberNo,x.cat==="pledge"?"Pledge (not counted)":x.status==="ok"?"Counted":"Needs checking",x.note]));
   const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teiman-harvest-2026.csv";document.body.appendChild(a);a.click();a.remove();
 };
