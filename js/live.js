@@ -19,10 +19,12 @@ window.TH = (function () {
     { k: "levy", n: "Organisational Levies", org: true },
     { k: "appeal", n: "Appeal for Funds (Day-Born)", day: true },
     { k: "offertory", n: "Offertory", day: true },
-    { k: "song", n: "Song Ministration" },
+    { k: "song", n: "Song Ministration", single: true },
+    { k: "digital", n: "MoMo, Bank Transfer & USSD", method: true },
     { k: "pledge", n: "Pledges (promised, not yet paid)" },
     { k: "other", n: "Other" }
   ];
+  const METHODS = ["MoMo", "Bank Transfer", "USSD Code"];
   const ORGS = ["Women's Fellowship", "Men's Fellowship", "Choir", "Singing Band", "Guild", "MYF", "SUWMA", "Sunday School"];
   let app = null;
   function init() {
@@ -35,7 +37,7 @@ window.TH = (function () {
     EVENTS.forEach(e => ev[e] = { days: Object.fromEntries(DAYS.map(d => [d, 0])), unassigned: 0, total: 0, count: 0 });
     /* What was received on harvest day itself, split by category and by day born */
     const hd = { days: Object.fromEntries(DAYS.map(d => [d, 0])), unassigned: 0, total: 0, count: 0,
-      cats: Object.fromEntries(CATS.map(c => [c.k, 0])), orgs: Object.fromEntries(ORGS.map(o => [o, 0])), pledged: 0, pledgeCount: 0 };
+      cats: Object.fromEntries(CATS.map(c => [c.k, 0])), orgs: Object.fromEntries(ORGS.map(o => [o, 0])), methods: Object.fromEntries(METHODS.map(m => [m, 0])), pledged: 0, pledgeCount: 0 };
     list.forEach(x => {
       if (x.status !== "ok") return;
       const a = Number(x.amount) || 0;
@@ -43,6 +45,7 @@ window.TH = (function () {
       if (x.cat && hd.cats[x.cat] !== undefined) {
         hd.cats[x.cat] += a; hd.total += a; hd.count++;
         if (x.cat === "levy" && x.org) hd.orgs[x.org] = (hd.orgs[x.org] || 0) + a;
+        if (x.cat === "digital" && x.method) hd.methods[x.method] = (hd.methods[x.method] || 0) + a;
         if (hd.days[x.day] !== undefined) hd.days[x.day] += a; else hd.unassigned += a;
       }
       if (!ev[x.event]) return;
@@ -73,5 +76,5 @@ window.TH = (function () {
     if (onSettings) db.doc("public/settings").onSnapshot(s => s.exists && onSettings(s.data()), () => {});
     if (onSaturday) db.doc("public/saturday").onSnapshot(s => s.exists && onSaturday(s.data()), () => {});
   }
-  return { config, DAYS, EVENTS, CATS, ORGS, HARVEST_DAY, init, computeSummary, computeSaturday, watchPublic };
+  return { config, DAYS, EVENTS, CATS, ORGS, METHODS, HARVEST_DAY, init, computeSummary, computeSaturday, watchPublic };
 })();

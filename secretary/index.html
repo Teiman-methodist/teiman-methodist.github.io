@@ -110,6 +110,7 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
     <form class="card hd" id="hd" autocomplete="off" style="margin-top:18px">
       <div class="row" style="justify-content:space-between"><h2>Harvest Day counting · Sunday 6 December</h2><span class="note">Each amount you save goes straight to the board.</span></div>
       <div class="field"><label>1 · What is being counted?</label><div class="chips" id="hdCats"></div></div>
+      <div class="field" id="hdMethWrap" hidden><label>2 · How it was paid (required)</label><div class="chips" id="hdMeths"></div></div>
       <div class="field" id="hdDayWrap"><label id="hdDayLbl">2 · Day born</label><div class="chips" id="hdDays"></div></div>
       <div class="field" id="hdOrgWrap" hidden><label>2 · Organisation (required)</label><div class="chips" id="hdOrgs"></div></div>
       <div class="hdrow">
@@ -122,6 +123,7 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
         <div class="mini"><h3>Received today, by item</h3><table><tbody id="hdCatTbl"></tbody></table></div>
         <div class="mini"><h3>Today's day-born race</h3><table><tbody id="hdDayTbl"></tbody></table></div>
         <div class="mini"><h3>Levies by organisation</h3><table><tbody id="hdOrgTbl"></tbody></table></div>
+        <div class="mini"><h3>MoMo, Bank Transfer &amp; USSD</h3><table><tbody id="hdMethTbl"></tbody></table></div>
         <div class="mini"><h3>Last amounts keyed in</h3><table><tbody id="hdLast"></tbody></table></div>
       </div>
     </form>
@@ -286,24 +288,27 @@ $("form").addEventListener("submit",async ev=>{
 });
 
 /* ---------- Harvest-day counting pad ---------- */
-const CATS=TH.CATS, ORGS=TH.ORGS, HDATE=TH.HARVEST_DAY;
+const CATS=TH.CATS, ORGS=TH.ORGS, METHODS=TH.METHODS, HDATE=TH.HARVEST_DAY;
 const catName=k=>(CATS.find(c=>c.k===k)||{n:""}).n;
 const NAME_HINTS={chair:["Nana Appiagyei Dankawoso I (Chairman)","Mr. Kwadwo Mpiani (Co-Chairperson)","Sis. Grace Yaa Asamoah (Co-Chairperson)","Sis. Beatrice Danquah","Sis. Patience Korkor Coffie","Sis. Linda Ankomah","Bro. Daniel Sowah","Sis. Nana Adwoa Markin"],
-  pledge:[],other:[],song:["Choir","Singing Band"]};
-const NAME_LABEL={chair:"Who gave",levy:"Note",pledge:"Who pledged",other:"What is it for",song:"Group"};
-let hd={cat:"envelope",day:"",org:""};
+  pledge:[],other:[],digital:[]};
+const NAME_LABEL={chair:"Who gave",levy:"Note",pledge:"Who pledged",other:"What is it for",song:"Note",digital:"Sender or reference"};
+let hd={cat:"envelope",day:"",org:"",method:""};
 function hdRenderPad(){
   $("hdCats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${hd.cat===c.k}">${c.n}${c.day?"<small>needs a day born</small>":""}</button>`).join("");
   const cc=CATS.find(c=>c.k===hd.cat)||{},need=cc.day;
-  $("hdDayWrap").hidden=!!cc.org;$("hdOrgWrap").hidden=!cc.org;
+  $("hdDayWrap").hidden=!!(cc.org||cc.single);$("hdOrgWrap").hidden=!cc.org;$("hdMethWrap").hidden=!cc.method;
+  $("hdMeths").innerHTML=METHODS.map(m=>`<button type="button" class="chip${!hd.method?" need":""}" data-meth="${esc(m)}" aria-pressed="${hd.method===m}">${esc(m)}</button>`).join("");
   $("hdOrgs").innerHTML=ORGS.map(o=>`<button type="button" class="chip${!hd.org?" need":""}" data-org="${esc(o)}" aria-pressed="${hd.org===o}">${esc(o)}</button>`).join("");
   $("hdDays").innerHTML=DAYS.map(d=>`<button type="button" class="chip${need&&!hd.day?" need":""}" data-day="${d[0]}" aria-pressed="${hd.day===d[0]}">${d[1]}</button>`).join("")+(need?"":`<button type="button" class="chip" data-day="" aria-pressed="${hd.day===""}">No day born</button>`);
-  $("hdDayLbl").textContent=need?"2 · Day born (required)":"2 · Day born (if it belongs to one)";
+  $("hdDayLbl").textContent=need?"2 · Day born (required)":cc.method?"Day born of the giver (if known)":"2 · Day born (if it belongs to one)";
   $("hNameLbl").textContent=(NAME_LABEL[hd.cat]||"Name")+" (optional)";
+  $("hName").placeholder={chair:"e.g. Mr. Kwadwo Mpiani",levy:"Optional note",pledge:"e.g. Bro. Kofi Mensah",digital:"e.g. sender name or transaction ID",other:"e.g. building fund"}[hd.cat]||"Optional";
   $("hNames").innerHTML=(NAME_HINTS[hd.cat]||[]).map(n=>`<option value="${esc(n)}">`).join("");
   $("hdHint").textContent=hd.cat==="pledge"?"Pledges are listed on the board but are not added to money received until they are paid. When a pledge is paid, key it in under its real item.":"Type the amount and press Enter. The item and day stay selected, so you can key in the next count straight away.";
 }
-$("hdCats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;hd.cat=b.dataset.cat;hd.day="";hd.org="";hdRenderPad();$("hAmount").focus()});
+$("hdCats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;hd.cat=b.dataset.cat;hd.day="";hd.org="";hd.method="";hdRenderPad();$("hAmount").focus()});
+$("hdMeths").addEventListener("click",e=>{const b=e.target.closest("[data-meth]");if(!b)return;hd.method=b.dataset.meth;hdRenderPad();$("hAmount").focus()});
 $("hdOrgs").addEventListener("click",e=>{const b=e.target.closest("[data-org]");if(!b)return;hd.org=b.dataset.org;hdRenderPad();$("hAmount").focus()});
 $("hdDays").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;hd.day=b.dataset.day;hdRenderPad();$("hAmount").focus()});
 $("hd").addEventListener("submit",async ev=>{
@@ -313,16 +318,17 @@ $("hd").addEventListener("submit",async ev=>{
   const c=CATS.find(x=>x.k===hd.cat);
   if(c.day&&!hd.day){toast("Pick the day born for "+c.n);return}
   if(c.org&&!hd.org){toast("Pick the organisation");return}
+  if(c.method&&!hd.method){toast("Pick MoMo, Bank Transfer or USSD Code");return}
   if(!entries){toast("Records are still loading");return}
   const nm=$("hName").value.trim();
-  const data={receipt:"",date:HDATE,name:c.org?(hd.org+" levy"+(nm?" · "+nm:"")):nm||(c.n+(hd.day?" · "+dayName(hd.day)+" Born":"")),day:c.org?"":hd.day,org:c.org?hd.org:"",event:"annual",cat:hd.cat,amount:amt,
+  const data={receipt:"",date:HDATE,name:c.org?(hd.org+" levy"+(nm?" · "+nm:"")):c.method?(hd.method+(nm?" · "+nm:"")+(hd.day?" · "+dayName(hd.day)+" Born":"")):nm||(c.n+(hd.day?" · "+dayName(hd.day)+" Born":"")),day:(c.org||c.single)?"":hd.day,org:c.org?hd.org:"",method:c.method?hd.method:"",event:"annual",cat:hd.cat,amount:amt,
     memberNo:"",note:"Harvest day count",status:"ok",source:"harvestday",updatedAt:new Date().toISOString()};
   $("hSave").disabled=true;
   try{
     const id="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     await db.doc("entries/"+id).set(data);
     await publish(entries.filter(x=>x._id!==id).concat([{...data,_id:id}]));
-    toast(`${fmt(amt)} added · ${c.n}${c.org?" · "+hd.org:hd.day?" · "+dayName(hd.day):""}`);
+    toast(`${fmt(amt)} added · ${c.n}${c.org?" · "+hd.org:c.method?" · "+hd.method:""}${hd.day&&!c.org?" · "+dayName(hd.day):""}`);
     $("hAmount").value="";$("hName").value="";
   }catch(e){toast("Couldn't save: "+e.message)}
   $("hSave").disabled=false;$("hAmount").focus();
@@ -332,12 +338,13 @@ function hdRenderTally(){
   const s=TH.computeSummary(entries).harvestDay;
   $("hdCatTbl").innerHTML=CATS.filter(c=>c.k!=="pledge").map(c=>`<tr><td>${c.n}</td><td class="a">${Number(s.cats[c.k]||0).toLocaleString("en-GH")}</td></tr>`).join("")+
     `<tr class="tot"><td>Total received today</td><td class="a">${Number(s.total||0).toLocaleString("en-GH")}</td></tr><tr><td>Pledges total (not yet paid)</td><td class="a">${Number(s.pledged||0).toLocaleString("en-GH")}</td></tr><tr class="tot"><td>Grand total with pledges</td><td class="a">${Number((s.total||0)+(s.pledged||0)).toLocaleString("en-GH")}</td></tr>`;
+  $("hdMethTbl").innerHTML=METHODS.map(m=>`<tr><td>${esc(m)}</td><td class="a">${Number(s.methods?.[m]||0).toLocaleString("en-GH")}</td></tr>`).join("")+`<tr class="tot"><td>Total</td><td class="a">${Number(s.cats?.digital||0).toLocaleString("en-GH")}</td></tr>`;
   const og=ORGS.map(o=>({o,v:s.orgs?.[o]||0})).sort((a,b)=>b.v-a.v);
   $("hdOrgTbl").innerHTML=og.map((x,i)=>`<tr class="${i===0&&x.v>0?"win":""}"><td>${esc(x.o)}</td><td class="a">${x.v.toLocaleString("en-GH")}</td></tr>`).join("");
   const r=DAYS.map(d=>({k:d[0],n:d[1],v:s.days[d[0]]||0})).sort((a,b)=>b.v-a.v);
   $("hdDayTbl").innerHTML=r.map((d,i)=>`<tr class="${i===0&&d.v>0?"win":""}"><td>${d.v>0?i+1:"–"}. ${d.n}</td><td class="a">${d.v.toLocaleString("en-GH")}</td></tr>`).join("")+`<tr><td>Not tied to a day born</td><td class="a">${Number(s.unassigned||0).toLocaleString("en-GH")}</td></tr>`;
   const last=entries.filter(x=>x.cat).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).slice(0,8);
-  $("hdLast").innerHTML=last.length?last.map(x=>`<tr><td>${esc(catName(x.cat))}${x.org?" · "+esc(x.org):x.day?" · "+dayName(x.day):""}<span class="sm">${esc(x.name)}</span></td><td class="a">${Number(x.amount).toLocaleString("en-GH")}</td><td><button type="button" class="edit" data-id="${esc(x._id)}">Edit</button><button type="button" class="undo" data-undo="${esc(x._id)}">Remove</button></td></tr>`).join(""):`<tr><td class="note">Nothing keyed in yet.</td></tr>`;
+  $("hdLast").innerHTML=last.length?last.map(x=>`<tr><td>${esc(catName(x.cat))}${x.org?" · "+esc(x.org):x.method?" · "+esc(x.method):""}${x.day?" · "+dayName(x.day):""}<span class="sm">${esc(x.name)}</span></td><td class="a">${Number(x.amount).toLocaleString("en-GH")}</td><td><button type="button" class="edit" data-id="${esc(x._id)}">Edit</button><button type="button" class="undo" data-undo="${esc(x._id)}">Remove</button></td></tr>`).join(""):`<tr><td class="note">Nothing keyed in yet.</td></tr>`;
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-undo]");if(!b||!entries)return;

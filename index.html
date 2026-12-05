@@ -374,6 +374,7 @@ function renderBoard(){
     html+=`<h2 class="hdh">Received on Harvest Day</h2><div class="hdcats">`+CATS.filter(c=>c.k!=="pledge").map(c=>`<div class="hdcat"><span>${c.n}</span><b class="num">${fmt(b.cats?.[c.k])}</b></div>`).join("")+
       `</div><div class="hdcats" style="margin-top:10px"><div class="hdcat gt"><span>Total received</span><b class="num">${fmt(b.total)}</b></div><div class="hdcat pl"><span>Pledges total · not yet paid${b.pledgeCount?` (${b.pledgeCount})`:""}</span><b class="num">${fmt(b.pledged)}</b></div><div class="hdcat gt"><span>Grand total with pledges</span><b class="num">${fmt((b.total||0)+(b.pledged||0))}</b></div></div>`;
     const orgs=(window.TH?.ORGS||[]).map(o=>({o,v:b.orgs?.[o]||0})).sort((x,y)=>y.v-x.v);
+    html+=`<h2 class="hdh">MoMo, Bank Transfer &amp; USSD</h2><div class="hdcats">`+(window.TH?.METHODS||[]).map(m=>`<div class="hdcat"><span>${m}</span><b class="num">${fmt(b.methods?.[m])}</b></div>`).join("")+`</div>`;
     html+=`<h2 class="hdh">Organisational Levies</h2><div class="hdcats">`+orgs.map((x,i)=>`<div class="hdcat${i===0&&x.v>0?" lv":""}"><span>${i===0&&x.v>0?"Leading · ":""}${x.o}</span><b class="num">${fmt(x.v)}</b></div>`).join("")+`</div>`;
   }
   html+=`<p class="verse">“Bring ye all the tithes into the storehouse, that there may be meat in mine house.”<b>Malachi 3:10</b></p>`;
