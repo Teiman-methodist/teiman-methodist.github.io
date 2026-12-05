@@ -300,8 +300,8 @@ function hdRenderPad(){
   $("hdDayWrap").hidden=!!(cc.org||cc.single);$("hdOrgWrap").hidden=!cc.org;$("hdMethWrap").hidden=!cc.method;
   $("hdMeths").innerHTML=METHODS.map(m=>`<button type="button" class="chip${!hd.method?" need":""}" data-meth="${esc(m)}" aria-pressed="${hd.method===m}">${esc(m)}</button>`).join("");
   $("hdOrgs").innerHTML=ORGS.map(o=>`<button type="button" class="chip${!hd.org?" need":""}" data-org="${esc(o)}" aria-pressed="${hd.org===o}">${esc(o)}</button>`).join("");
-  $("hdDays").innerHTML=DAYS.map(d=>`<button type="button" class="chip${need&&!hd.day?" need":""}" data-day="${d[0]}" aria-pressed="${hd.day===d[0]}">${d[1]}</button>`).join("")+(need?"":`<button type="button" class="chip" data-day="" aria-pressed="${hd.day===""}">No day born</button>`);
-  $("hdDayLbl").textContent=need?"2 · Day born (required)":cc.method?"Day born of the giver (if known)":"2 · Day born (if it belongs to one)";
+  $("hdDays").innerHTML=DAYS.map(d=>`<button type="button" class="chip${need&&!hd.day?" need":""}" data-day="${d[0]}" aria-pressed="${hd.day===d[0]}">${d[1]}</button>`).join("")+(need?"":`<button type="button" class="chip" data-day="" aria-pressed="${hd.day===""}">${cc.method?"Other (not specified)":"No day born"}</button>`);
+  $("hdDayLbl").textContent=need?"2 · Day born (required)":cc.method?"Day born of the giver (pick Other if not specified)":"2 · Day born (if it belongs to one)";
   $("hNameLbl").textContent=(NAME_LABEL[hd.cat]||"Name")+" (optional)";
   $("hName").placeholder={chair:"e.g. Mr. Kwadwo Mpiani",levy:"Optional note",pledge:"e.g. Bro. Kofi Mensah",digital:"e.g. sender name or transaction ID",other:"e.g. building fund"}[hd.cat]||"Optional";
   $("hNames").innerHTML=(NAME_HINTS[hd.cat]||[]).map(n=>`<option value="${esc(n)}">`).join("");
