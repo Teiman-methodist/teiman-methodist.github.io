@@ -235,6 +235,34 @@ body.show .row .nm small{font-size:18px}
 body.show .tab b{font-size:18px}
 body.show .tab small{font-size:14px}
 body.show .totals .sub{font-size:19px}
+/* Theme scriptures */
+.verses{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.verses .theme{margin:0;text-align:center;font:700 clamp(18px,2.2vw,28px)/1.25 var(--display);color:var(--navy,#0b3566);letter-spacing:.03em}
+.vpair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.vpair{grid-template-columns:1fr}}
+.vpair .verse{margin:0}
+/* Day-born projector screen */
+.dbs{position:fixed;inset:0;z-index:50;background:#fff;color:var(--ink);display:flex;flex-direction:column;gap:2vh;padding:3vh 3vw;overflow:auto}
+.dbs[hidden]{display:none!important}
+.dbs-top{display:flex;align-items:center;gap:3vw;border-bottom:4px solid var(--navy);padding-bottom:1.5vh}
+.dbs-top>div:first-child{flex:1;min-width:0}
+.dbs-k{font:800 clamp(14px,1.6vw,24px)/1.2 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--lead-red)}
+.dbs-t{font:700 clamp(28px,4vw,64px)/1.05 var(--display);color:var(--navy)}
+.dbs-tot{text-align:right}
+.dbs-tot span{display:block;font:800 clamp(13px,1.3vw,20px)/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.dbs-tot b{font:900 clamp(30px,4.6vw,76px)/1.05 var(--num);font-stretch:85%;color:var(--ink);white-space:nowrap}
+.dbs-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:1.6vh 1.4vw;min-height:0}
+@media (max-width:900px){.dbs-grid{grid-template-columns:repeat(2,1fr)}}
+.dbt{border:3px solid var(--line);border-radius:18px;padding:2vh 1.4vw;display:flex;flex-direction:column;justify-content:center;gap:.6vh;background:#fff;min-width:0;position:relative}
+.dbt .p{position:absolute;top:1.2vh;right:1vw;font:900 clamp(18px,2.4vw,40px)/1 var(--num);color:var(--muted)}
+.dbt .d{font:800 clamp(22px,2.7vw,48px)/1 var(--num);font-stretch:88%;color:var(--navy);text-transform:uppercase;letter-spacing:.02em}
+.dbt .a{font:italic 600 clamp(13px,1.4vw,22px)/1.2 var(--serif);color:var(--muted)}
+.dbt .v{font:900 clamp(32px,5vw,92px)/1 var(--num);font-stretch:82%;color:var(--ink);white-space:nowrap;margin-top:.6vh}
+.dbt .s{font:700 clamp(12px,1.2vw,19px)/1.2 var(--body);color:var(--muted)}
+.dbt.first{border-color:var(--lead-red);background:#fff8e6;box-shadow:0 8px 28px rgba(200,16,46,.2)}
+.dbt.first .v,.dbt.first .p{color:var(--lead-red)}
+.dbt.na{border-style:dashed;background:#f7f9fc}
+.dbt.na .d{font-size:clamp(18px,2vw,32px)}
 </style>
 
 <div class="stage" aria-hidden="true"><span class="beam" style="--x:8%;--r:18deg;--d:0s"></span><span class="beam" style="--x:58%;--r:-16deg;--d:-5s"></span><span class="beam" style="--x:32%;--r:6deg;--d:-9s"></span><canvas id="dust"></canvas><div class="grain"></div><div class="vignette"></div></div>
@@ -261,6 +289,7 @@ body.show .totals .sub{font-size:19px}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <label class="check"><input type="checkbox" id="rotate"> Change event every 15 seconds</label>
         <div class="zoom" role="group" aria-label="Text size"><button class="btn" id="zOut" aria-label="Make everything smaller">A−</button><span class="num" id="zVal">100%</span><button class="btn" id="zIn" aria-label="Make everything bigger">A+</button></div>
+        <button class="btn primary" id="dbOpen">Project day-born figures</button>
         <button class="btn" id="fs">Full screen</button>
       </div>
     </div>
@@ -321,6 +350,10 @@ body.show .totals .sub{font-size:19px}
     </div>
   </section>
 </div>
+<div id="dbs" class="dbs" hidden role="dialog" aria-label="Day-born figures">
+  <div class="dbs-top"><div><div class="dbs-k" id="dbsK">Harvest Day</div><div class="dbs-t">Day-Born Figures</div></div><div class="dbs-tot"><span>Total</span><b class="num" id="dbsTot">GH₵ 0</b></div><button class="btn" id="dbClose" aria-label="Close day-born screen">✕ Close</button></div>
+  <div class="dbs-grid" id="dbsGrid"></div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -363,6 +396,7 @@ function renderTabs(){
   if(!settings?.showAll)current="hday";
   $("tabs").innerHTML=t.map(x=>`<button class="tab" role="tab" data-k="${x.k}" aria-selected="${x.k===current}"><b>${x.n}</b><small>${x.s}</small></button>`).join("");
 }
+const VERSES=`<div class="verses"><p class="theme">Honour the Lord with your substance as you walk in the Word</p><div class="vpair"><p class="verse">“Honour the LORD with thy substance, and with the firstfruits of all thine increase.”<b>Proverbs 3:9</b></p><p class="verse">“All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness: that the man of God may be perfect, throughly furnished unto all good works.”<b>2 Timothy 3:16–17</b></p></div></div>`;
 let lastAnimKey=null;
 const CROWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 18h18l-1.5-9-4.5 4-3-7-3 7-4.5-4z"/></svg>';
 function countUp(el,to,ms){
@@ -386,11 +420,11 @@ function renderBoard(){
           :`<div class="lead church-lead"><img src="img/church.jpg" alt="Mt. Zion Methodist Church, Teiman"></div>`)+
    `<div class="totals"><span class="k">${current==="hday"?"Received today":"Total raised"}</span><span class="big num">${C(b.total)}</span>`+
    (tgt?`<div class="prog" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${pct}" style="width:${animate?0:pct}%"></i></div><span class="sub num">${pct.toFixed(1)}% of ${fmt(tgt)} target · ${fmt(Math.max(0,tgt-b.total))} to go</span>`
-        :current==="hday"?``:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
+        :current==="hday"?`<span class="sub num">Annual Harvest so far: ${fmt(sum?.events?.annual?.total)}${settings?.targets?.annual?` of ${fmt(settings.targets.annual)} target`:""}</span>`:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
   if(current!=="hday"&&b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
   const cls=(i,v)=>v<=0?"":i===0?" first":i===1?" second":i===2?" third":"";
   html+=`<ol class="ranks">`+ranked.map((r,i)=>`<li class="row${cls(i,r.v)}${animate?" enter":""}" style="--i:${i}"><span class="pos num">${r.v>0?i+1:"–"}</span><span class="nm"><b>${r.n}</b><small>${r.a}</small></span><span class="track"><i data-w="${(r.v/max*100).toFixed(1)}" style="width:${animate?0:(r.v/max*100).toFixed(1)}%"></i></span><span class="val num">${C(r.v)}</span></li>`).join("");
-  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>${current==="hday"?"Levies, chairpersons and other items":"Harvest-day cash and other gifts, counted in the total"}</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
+  if(b.unassigned>0)html+=`<li class="row na${animate?" enter":""}" style="--i:7"><span class="pos">·</span><span class="nm"><b>Not split by day born</b><small>${current==="hday"?"Levies, chairpersons and other cash":"Harvest-day cash, counted in the total"}</small></span><span class="track"></span><span class="val num">${C(b.unassigned)}</span></li>`;
   html+=`</ol>`;
   if(current==="hday"){
     const CATS=window.TH?.CATS||[];
@@ -400,7 +434,7 @@ function renderBoard(){
     html+=`<h2 class="hdh">MoMo, Bank Transfer &amp; USSD</h2><div class="hdcats">`+(window.TH?.METHODS||[]).map(m=>`<div class="hdcat"><span>${m}</span><b class="num">${fmt(b.methods?.[m])}</b></div>`).join("")+`</div>`;
     html+=`<h2 class="hdh">Organisational Levies</h2><div class="hdcats">`+orgs.map((x,i)=>`<div class="hdcat${i===0&&x.v>0?" lv":""}"><span>${i===0&&x.v>0?"Leading · ":""}${x.o}</span><b class="num">${fmt(x.v)}</b></div>`).join("")+`</div>`;
   }
-  html+=`<p class="verse">“Bring ye all the tithes into the storehouse, that there may be meat in mine house.”<b>Malachi 3:10</b></p>`;
+  html+=VERSES;
   $("boardBody").innerHTML=html;
   if(animate){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -408,6 +442,7 @@ function renderBoard(){
       document.querySelectorAll("#boardBody .cu").forEach(el=>countUp(el,+el.dataset.v,1800));
     }));
   }
+  renderDbs();
   $("updated").textContent=sum?.updatedAt?"Last updated "+new Date(sum.updatedAt).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 }
 /* golden dust */
@@ -426,6 +461,26 @@ function t(){let x=Math.max(0,Math.floor((T-Date.now())/1000));if(!x){el.textCon
 const d=Math.floor(x/86400),h=Math.floor(x%86400/3600),m=Math.floor(x%3600/60),c=x%60,p=v=>String(v).padStart(2,"0");
 el.innerHTML=`${d}<small>days</small>${p(h)}<small>hrs</small>${p(m)}<small>min</small>${p(c)}<small>sec</small>`}t();setInterval(t,1000)})();
 document.addEventListener("fullscreenchange",()=>document.body.classList.toggle("show",!!document.fullscreenElement));
+
+/* Day-born projector screen */
+let dbsOpen=false;
+function renderDbs(){
+  if(!dbsOpen)return;
+  const sum=activeSummary(),b=eventData(sum,current);if(!b)return;
+  const ann=sum?.events?.annual?.days||{};
+  const ranked=DAYS.map(d=>({...d,v:b.days[d.k]||0})).sort((a,c)=>c.v-a.v);
+  $("dbsK").textContent=current==="hday"?"Annual Harvest · Received today":current==="overall"?"Harvest 2026 so far":evName(current);
+  $("dbsTot").textContent=fmt(b.total);
+  let h=ranked.map((r,i)=>`<div class="dbt${i===0&&r.v>0?" first":""}"><span class="p num">${r.v>0?i+1:""}</span><span class="d">${r.n}</span><span class="a">${r.a}</span><span class="v num">${fmt(r.v)}</span>${current==="hday"?`<span class="s num">Annual so far: ${fmt(ann[r.k])}</span>`:""}</div>`).join("");
+  h+=`<div class="dbt na"><span class="d">Not split by day born</span><span class="v num">${fmt(b.unassigned)}</span></div>`;
+  $("dbsGrid").innerHTML=h;
+}
+async function openDbs(){dbsOpen=true;$("dbs").hidden=false;renderDbs();try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}}
+async function closeDbs(){dbsOpen=false;$("dbs").hidden=true;try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}}
+$("dbOpen").addEventListener("click",openDbs);
+$("dbClose").addEventListener("click",closeDbs);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dbsOpen)closeDbs()});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&dbsOpen){dbsOpen=false;$("dbs").hidden=true}});
 
 /* Secretary */
 function opts(sel,list,first){$(sel).innerHTML=(first?`<option value="">${first}</option>`:"")+list.map(x=>`<option value="${x.k}">${x.n}</option>`).join("")}
