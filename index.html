@@ -235,6 +235,18 @@ body.show .row .nm small{font-size:18px}
 body.show .tab b{font-size:18px}
 body.show .tab small{font-size:14px}
 body.show .totals .sub{font-size:19px}
+.dbt[data-k]{cursor:pointer;transition:transform .15s,border-color .15s}
+.dbt[data-k]:hover{transform:translateY(-3px);border-color:var(--navy)}
+.dbs-hint{margin:0;text-align:center;color:var(--muted);font:600 clamp(12px,1.1vw,16px)/1.2 var(--body)}
+.dbs-one{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1vh;min-height:0;border:6px solid var(--lead-red);border-radius:28px;background:#fff8e6;padding:4vh 3vw}
+.dbs-one[hidden],.dbs-top[hidden],.dbs-grid[hidden],.dbs-hint[hidden]{display:none!important}
+.o-k{font:800 clamp(16px,2.2vw,36px)/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--lead-red)}
+.o-d{font:900 clamp(48px,min(8vw,15vh),170px)/.95 var(--num);font-stretch:85%;color:var(--navy);text-transform:uppercase}
+.o-a{font:italic 600 clamp(20px,3vw,52px)/1.2 var(--serif);color:var(--muted)}
+.o-v{font:900 clamp(60px,min(13vw,24vh),280px)/1 var(--num);font-stretch:80%;color:var(--ink);white-space:nowrap;margin-top:1vh}
+.o-s{font:800 clamp(18px,2.6vw,44px)/1.2 var(--body);color:var(--navy)}
+.o-nav{display:flex;gap:10px;margin-top:2vh;opacity:.35;transition:opacity .3s}
+.o-nav:hover{opacity:1}
 /* Theme scriptures */
 .verses{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .verses .theme{margin:0;text-align:center;font:700 clamp(18px,2.2vw,28px)/1.25 var(--display);color:var(--navy,#0b3566);letter-spacing:.03em}
@@ -353,6 +365,8 @@ body.show .totals .sub{font-size:19px}
 <div id="dbs" class="dbs" hidden role="dialog" aria-label="Day-born figures">
   <div class="dbs-top"><div><div class="dbs-k" id="dbsK">Harvest Day</div><div class="dbs-t">Day-Born Figures</div></div><div class="dbs-tot"><span>Total</span><b class="num" id="dbsTot">GH₵ 0</b></div><button class="btn" id="dbClose" aria-label="Close day-born screen">✕ Close</button></div>
   <div class="dbs-grid" id="dbsGrid"></div>
+  <div class="dbs-one" id="dbsOne" hidden></div>
+  <p class="dbs-hint" id="dbsHint">Click a day born to show its total on the full screen</p>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -463,7 +477,7 @@ el.innerHTML=`${d}<small>days</small>${p(h)}<small>hrs</small>${p(m)}<small>min<
 document.addEventListener("fullscreenchange",()=>document.body.classList.toggle("show",!!document.fullscreenElement));
 
 /* Day-born projector screen */
-let dbsOpen=false;
+let dbsOpen=false,oneDay=null;
 function renderDbs(){
   if(!dbsOpen)return;
   const sum=activeSummary(),b=eventData(sum,current);if(!b)return;
@@ -471,15 +485,37 @@ function renderDbs(){
   const ranked=DAYS.map(d=>({...d,v:b.days[d.k]||0})).sort((a,c)=>c.v-a.v);
   $("dbsK").textContent=current==="hday"?"Annual Harvest · Received today":current==="overall"?"Harvest 2026 so far":evName(current);
   $("dbsTot").textContent=fmt(b.total);
-  let h=ranked.map((r,i)=>`<div class="dbt${i===0&&r.v>0?" first":""}"><span class="p num">${r.v>0?i+1:""}</span><span class="d">${r.n}</span><span class="a">${r.a}</span><span class="v num">${fmt(r.v)}</span>${current==="hday"?`<span class="s num">Annual so far: ${fmt(ann[r.k])}</span>`:""}</div>`).join("");
+  let h=ranked.map((r,i)=>`<div class="dbt${i===0&&r.v>0?" first":""}" data-k="${r.k}" role="button" tabindex="0"><span class="p num">${r.v>0?i+1:""}</span><span class="d">${r.n}</span><span class="a">${r.a}</span><span class="v num">${fmt(r.v)}</span>${current==="hday"?`<span class="s num">Annual so far: ${fmt(ann[r.k])}</span>`:""}</div>`).join("");
   h+=`<div class="dbt na"><span class="d">Not split by day born</span><span class="v num">${fmt(b.unassigned)}</span></div>`;
   $("dbsGrid").innerHTML=h;
+  const one=oneDay&&DAYS.find(d=>d.k===oneDay);
+  $("dbsGrid").hidden=!!one;$("dbsHint").hidden=!!one;$("dbsOne").hidden=!one;
+  document.querySelector("#dbs .dbs-top").hidden=!!one;
+  if(one){
+    const pos=ranked.findIndex(r=>r.k===one.k)+1,today=b.days[one.k]||0;
+    const big=current==="hday"?(ann[one.k]||0):today;
+    $("dbsOne").innerHTML=`<div class="o-k">${current==="hday"?"Annual Harvest 2026 · Total so far":($("dbsK").textContent+" · Total")}</div>
+      <div class="o-d">${one.n} Borns</div><div class="o-a">${one.a}</div>
+      <div class="o-v num">${fmt(big)}</div>
+      <div class="o-s num">${current==="hday"?`Received today: ${fmt(today)}${today>0?` · Position today: ${pos} of 7`:""}`:(big>0?`Position: ${pos} of 7`:"")}</div>
+      <div class="o-nav"><button class="btn" data-step="-1" aria-label="Previous day">◀ Prev</button><button class="btn" data-back="1">All days</button><button class="btn" data-step="1" aria-label="Next day">Next ▶</button></div>`;
+  }
 }
-async function openDbs(){dbsOpen=true;$("dbs").hidden=false;renderDbs();try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}}
-async function closeDbs(){dbsOpen=false;$("dbs").hidden=true;try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}}
+function stepDay(n){const i=DAYS.findIndex(d=>d.k===oneDay);oneDay=DAYS[(i+n+7)%7].k;renderDbs()}
+$("dbs").addEventListener("click",e=>{
+  const t=e.target.closest(".dbt[data-k]");if(t){oneDay=t.dataset.k;renderDbs();return}
+  if(e.target.closest("[data-back]")){oneDay=null;renderDbs();return}
+  const st=e.target.closest("[data-step]");if(st)stepDay(+st.dataset.step);
+});
+async function openDbs(){dbsOpen=true;oneDay=null;$("dbs").hidden=false;renderDbs();try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}}
+async function closeDbs(){dbsOpen=false;oneDay=null;$("dbs").hidden=true;try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}}
 $("dbOpen").addEventListener("click",openDbs);
 $("dbClose").addEventListener("click",closeDbs);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dbsOpen)closeDbs()});
+document.addEventListener("keydown",e=>{if(!dbsOpen)return;
+  if(oneDay&&(e.key==="ArrowRight"||e.key===" ")){e.preventDefault();stepDay(1)}
+  else if(oneDay&&e.key==="ArrowLeft")stepDay(-1);
+  else if(!oneDay&&e.key==="Enter"&&e.target.closest?.(".dbt[data-k]")){oneDay=e.target.dataset.k;renderDbs()}
+  else if(e.key==="Escape"){if(oneDay){oneDay=null;renderDbs()}else closeDbs()}});
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&dbsOpen){dbsOpen=false;$("dbs").hidden=true}});
 
 /* Secretary */
