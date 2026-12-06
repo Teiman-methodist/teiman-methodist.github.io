@@ -386,7 +386,7 @@ function renderBoard(){
           :`<div class="lead church-lead"><img src="img/church.jpg" alt="Mt. Zion Methodist Church, Teiman"></div>`)+
    `<div class="totals"><span class="k">${current==="hday"?"Received today":"Total raised"}</span><span class="big num">${C(b.total)}</span>`+
    (tgt?`<div class="prog" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${pct}" style="width:${animate?0:pct}%"></i></div><span class="sub num">${pct.toFixed(1)}% of ${fmt(tgt)} target · ${fmt(Math.max(0,tgt-b.total))} to go</span>`
-        :current==="hday"?`<span class="sub num">Annual Harvest so far: ${fmt(sum?.events?.annual?.total)}${settings?.targets?.annual?` of ${fmt(settings.targets.annual)} target`:""}</span>`:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
+        :current==="hday"?``:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
   if(current!=="hday"&&b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
   const cls=(i,v)=>v<=0?"":i===0?" first":i===1?" second":i===2?" third":"";
   html+=`<ol class="ranks">`+ranked.map((r,i)=>`<li class="row${cls(i,r.v)}${animate?" enter":""}" style="--i:${i}"><span class="pos num">${r.v>0?i+1:"–"}</span><span class="nm"><b>${r.n}</b><small>${r.a}</small></span><span class="track"><i data-w="${(r.v/max*100).toFixed(1)}" style="width:${animate?0:(r.v/max*100).toFixed(1)}%"></i></span><span class="val num">${C(r.v)}</span></li>`).join("");
