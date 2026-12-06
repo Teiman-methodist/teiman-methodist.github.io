@@ -180,6 +180,12 @@ header.top{border-bottom:3px solid var(--navy)}
 .lead .who{font-size:clamp(40px,6.6vw,76px)}
 .lead .amt{font-size:clamp(32px,4vw,48px)}
 .lead.empty-lead{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.lead.church-lead{padding:0;background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(11,53,102,.15);min-height:220px}
+.lead.church-lead::after{display:none}
+.lead.church-lead{overflow:hidden;perspective:1100px}
+.lead.church-lead img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%;border-radius:16px;transform-origin:50% 75%;animation:orbit 16s ease-in-out infinite alternate;will-change:transform}
+@keyframes orbit{0%{transform:rotateY(-6deg) scale(1.07) translateX(-1.2%)}50%{transform:rotateY(0deg) scale(1.02) translateX(0)}100%{transform:rotateY(6deg) scale(1.07) translateX(1.2%)}}
+@media (prefers-reduced-motion: reduce){.lead.church-lead img{animation:none}}
 .totals{background:#fff;border:2px solid var(--line);backdrop-filter:none}
 .totals .k{color:var(--muted);font-size:14px}
 .totals .big{color:var(--ink);text-shadow:none;font-size:clamp(34px,4.4vw,58px);white-space:nowrap}
@@ -375,7 +381,7 @@ function renderBoard(){
   const C=(v)=>animate?`<span class="cu" data-v="${v}">${fmt(0)}</span>`:fmt(v);
   let html=`<div class="boardhead">`+
    (top.v>0?`<div class="lead"><span class="k">${CROWN} Leading · ${evLabel}</span><span class="who">${top.n} Borns</span><span class="akan">${top.a}</span><span class="amt num">${C(top.v)}</span></div>`
-          :`<div class="lead empty-lead"><span class="k">${evLabel}</span><span class="who">Awaiting gifts</span><span class="akan">Results appear here once payments are recorded</span></div>`)+
+          :`<div class="lead church-lead"><img src="img/church.jpg" alt="Mt. Zion Methodist Church, Teiman"></div>`)+
    `<div class="totals"><span class="k">${current==="hday"?"Received today":"Total raised"}</span><span class="big num">${C(b.total)}</span>`+
    (tgt?`<div class="prog" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${pct}" style="width:${animate?0:pct}%"></i></div><span class="sub num">${pct.toFixed(1)}% of ${fmt(tgt)} target · ${fmt(Math.max(0,tgt-b.total))} to go</span>`
         :current==="hday"?`<span class="sub num">Annual Harvest so far: ${fmt(sum?.events?.annual?.total)}${settings?.targets?.annual?` of ${fmt(settings.targets.annual)} target`:""}</span>`:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
