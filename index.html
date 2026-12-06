@@ -529,7 +529,7 @@ summary={"events": {"launch": {"days": {"sun": 210, "mon": 660, "tue": 1715, "we
     "youth": 50000
   }
 }
-;db={};renderBoard();
+;db={};if(new Date().toISOString().slice(0,10)==="2026-12-06")current="hday";renderBoard();
 (async()=>{return;
   if(!window.claude?.use){renderBoard();return}
   db=await claude.use("db");

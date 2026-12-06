@@ -276,6 +276,7 @@ $("form").addEventListener("submit",async ev=>{
   const data={receipt:$("fReceipt").value.trim(),date:$("fDate").value,name:$("fName").value.trim(),day:$("fDay").value,event:$("fEvent").value,amount:amt,
     memberNo:$("fDay").value==="sat"?$("fMember").value.trim():"",note:$("fNote").value.trim(),status:$("fCheck").checked?"check":"ok",source:"secretary",updatedAt:new Date().toISOString()};
   const prev=editing&&entries.find(x=>x._id===editing);
+  if(prev&&prev.cat&&(CATS.find(c=>c.k===prev.cat)||{}).day&&!data.day){toast("This item needs a day born");return}
   if(prev&&prev.cat){data.cat=prev.cat;if(prev.org)data.org=prev.org;if(prev.method)data.method=prev.method;if(prev.org)data.day="";}
   $("fSave").disabled=true;
   try{
@@ -324,6 +325,7 @@ $("hd").addEventListener("submit",async ev=>{
   const data={receipt:"",date:HDATE,name:c.org?(hd.org+" levy"+(nm?" · "+nm:"")):c.method?(hd.method+(nm?" · "+nm:"")+(hd.day?" · "+dayName(hd.day)+" Born":"")):nm||(c.n+(hd.day?" · "+dayName(hd.day)+" Born":"")),day:(c.org||c.single)?"":hd.day,org:c.org?hd.org:"",method:c.method?hd.method:"",event:"annual",cat:hd.cat,amount:amt,
     memberNo:"",note:"Harvest day count",status:"ok",source:"harvestday",updatedAt:new Date().toISOString()};
   $("hSave").disabled=true;
+  const slow=setTimeout(()=>toast("Still saving… waiting for the network. Don't key it in again."),5000);
   try{
     const id="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     await db.doc("entries/"+id).set(data);
@@ -331,7 +333,7 @@ $("hd").addEventListener("submit",async ev=>{
     toast(`${fmt(amt)} added · ${c.n}${c.org?" · "+hd.org:c.method?" · "+hd.method:""}${hd.day&&!c.org?" · "+dayName(hd.day):""}`);
     $("hAmount").value="";$("hName").value="";
   }catch(e){toast("Couldn't save: "+e.message)}
-  $("hSave").disabled=false;$("hAmount").focus();
+  clearTimeout(slow);$("hSave").disabled=false;$("hAmount").focus();
 });
 function hdRenderTally(){
   if(!entries)return;
@@ -369,7 +371,7 @@ $("saveTargets").onclick=async()=>{
 $("export").onclick=()=>{
   if(!entries)return;
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const rows=[["Receipt","Date","Name","Day born","Harvest","Harvest-day item","Amount (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),catName(x.cat),x.amount,x.memberNo,x.cat==="pledge"?"Pledge (not counted)":x.status==="ok"?"Counted":"Needs checking",x.note]));
+  const rows=[["Receipt","Date","Name","Day born","Harvest","Harvest-day item","Amount (GHS)","Pledged, not paid (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),catName(x.cat)+(x.org?" · "+x.org:"")+(x.method?" · "+x.method:""),x.cat==="pledge"?"":x.amount,x.cat==="pledge"?x.amount:"",x.memberNo,x.cat==="pledge"?"Pledge (not counted)":x.status==="ok"?"Counted":"Needs checking",x.note]));
   const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teiman-harvest-2026.csv";document.body.appendChild(a);a.click();a.remove();
 };
