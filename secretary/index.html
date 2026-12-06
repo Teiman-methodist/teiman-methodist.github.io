@@ -81,6 +81,13 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .mini tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 .mini tr.win td{background:var(--gold-soft)}
 .undo{border:0;background:none;color:var(--warn);font-weight:800;padding:2px 4px}
+/* Today's report */
+.rep h3{margin:14px 0 6px;font-size:16px;color:var(--navy);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rep table{min-width:640px}
+.rep tr.sub td{font-weight:800;background:#eef3f9}
+.rep tr.pl td{color:var(--muted);font-style:italic}
+.rep .gt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+@media print{body{background:#fff;padding:0}body *{visibility:hidden}#rep,#rep *{visibility:visible}#rep{position:absolute;left:0;top:0;width:100%;border:0}#rep .noprint{display:none}.tablebox{overflow:visible;border:0}.rep table{min-width:0;font-size:11px}.rep h3{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -127,6 +134,11 @@ tr.chk td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
         <div class="mini"><h3>Last amounts keyed in</h3><table><tbody id="hdLast"></tbody></table></div>
       </div>
     </form>
+    <div class="card rep" id="rep" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><h2>Today's report · every contribution, payment and pledge (Sunday 6 December)</h2><div class="row noprint"><button class="btn" type="button" id="repPrint">Print</button><button class="btn" type="button" id="repCsv">Download for Excel (.csv)</button></div></div>
+      <p class="note">Everything received today by day born: counting-pad amounts and receipt payments dated 6 December. Pledges are listed but not added to money received. Only you can see this page.</p>
+      <div id="repBody"><p class="note">Loading…</p></div>
+    </div>
     <div class="grid" style="margin-top:18px">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <form class="card" id="form" autocomplete="off">
@@ -247,6 +259,7 @@ $("importBtn").onclick=async()=>{
 function render(){
   if(!entries)return;
   hdRenderTally();
+  renderReport();
   $("importCard").hidden=entries.length>0;
   const qe=$("qEvent").value,qd=$("qDay").value,qt=$("qText").value.trim().toLowerCase();
   const list=entries.filter(x=>(!qe||x.event===qe)&&(!qd||(qd==="none"?!x.day:x.day===qd))&&(!qt||((x.name||"")+" "+(x.receipt||"")).toLowerCase().includes(qt)))
@@ -361,6 +374,47 @@ document.addEventListener("click",async e=>{
   if(!confirm(`Remove ${fmt(x.amount)} (${catName(x.cat)}${x.day?" · "+dayName(x.day):""})?`))return;
   try{await db.doc("entries/"+x._id).delete();await publish(entries.filter(y=>y._id!==x._id));toast("Removed. Board updated.")}catch(err){toast("Couldn't remove: "+err.message)}
 });
+/* ---------- Today's report ---------- */
+function repItems(){
+  return (entries||[]).filter(x=>x.cat||(x.event==="annual"&&String(x.date||"").slice(0,10)===HDATE)).map(x=>{
+    const a=TH.amt(x.amount),pl=x.cat==="pledge",ok=TH.counted(x);
+    const item=x.cat?catName(x.cat)+(x.org?" · "+x.org:"")+(x.method?" · "+x.method:""):"Payment with receipt";
+    return {x,a,pl,ok,item,day:DAYS.some(d=>d[0]===x.day)?x.day:""};
+  }).sort((p,q)=>(p.x.updatedAt||p.x.date||"").localeCompare(q.x.updatedAt||q.x.date||""));
+}
+function repGroups(){
+  const it=repItems();
+  return DAYS.map(d=>({k:d[0],n:d[1]+" Born",rows:it.filter(r=>r.day===d[0])})).concat([{k:"",n:"Not tied to a day born (levies, chairpersons, song ministration, other)",rows:it.filter(r=>!r.day)}]);
+}
+const repSum=rows=>({got:rows.filter(r=>r.ok&&!r.pl).reduce((s,r)=>s+r.a,0),pl:rows.filter(r=>r.ok&&r.pl).reduce((s,r)=>s+r.a,0)});
+const n2=v=>Number(v||0).toLocaleString("en-GH",{maximumFractionDigits:2});
+function renderReport(){
+  if(!entries)return;
+  const g=repGroups(),all=repSum(g.flatMap(x=>x.rows));
+  const time=x=>x.updatedAt&&x.source==="harvestday"?new Date(x.updatedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"";
+  let h=`<div class="gt"><div class="stat"><span>Received today</span><b>${fmt(all.got)}</b></div><div class="stat"><span>Pledged today (not yet paid)</span><b>${fmt(all.pl)}</b></div><div class="stat"><span>Grand total with pledges</span><b>${fmt(all.got+all.pl)}</b></div></div>`;
+  g.forEach(grp=>{
+    const t=repSum(grp.rows);
+    h+=`<h3><span>${esc(grp.n)}</span><span>${fmt(t.got)} received${t.pl?` · ${fmt(t.pl)} pledged`:""}</span></h3>`;
+    if(!grp.rows.length){h+=`<p class="note">Nothing recorded today.</p>`;return}
+    h+=`<div class="tablebox"><table><thead><tr><th>#</th><th>Time</th><th>Receipt</th><th>Item</th><th>Name / note</th><th style="text-align:right">Received GH₵</th><th style="text-align:right">Pledged GH₵</th></tr></thead><tbody>`+
+      grp.rows.map((r,i)=>`<tr class="${r.pl?"pl":""}${r.ok?"":" chk"}"><td>${i+1}</td><td>${time(r.x)}</td><td>${esc(r.x.receipt)||"—"}</td><td>${esc(r.item)}${r.ok?"":' <span class="pill">Check · not counted</span>'}</td><td>${esc(r.x.name)}${r.x.memberNo?` <span class="note">(Sat no. ${esc(r.x.memberNo)})</span>`:""}</td><td class="a">${r.pl?"":n2(r.a)}</td><td class="a">${r.pl?n2(r.a):""}</td></tr>`).join("")+
+      `<tr class="sub"><td colspan="5">Total · ${esc(grp.n)}${t.pl?` (with pledges: ${n2(t.got+t.pl)})`:""}</td><td class="a">${n2(t.got)}</td><td class="a">${t.pl?n2(t.pl):""}</td></tr></tbody></table></div>`;
+  });
+  $("repBody").innerHTML=h;
+}
+$("repPrint").onclick=()=>window.print();
+$("repCsv").onclick=()=>{
+  if(!entries)return;
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Day born","Time","Receipt","Item","Name / note","Received (GHS)","Pledged (GHS)","Status"]];
+  repGroups().forEach(grp=>{const t=repSum(grp.rows);
+    grp.rows.forEach(r=>rows.push([grp.n,r.x.updatedAt&&r.x.source==="harvestday"?new Date(r.x.updatedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"",r.x.receipt,r.item,r.x.name,r.pl?"":r.a,r.pl?r.a:"",r.ok?(r.pl?"Pledge (not counted)":"Counted"):"Needs checking"]));
+    rows.push(["Total · "+grp.n,"","","","",t.got,t.pl||"",""]);rows.push([]);});
+  const all=repSum(repItems().map(r=>r));rows.push(["Received today","","","","",all.got,"",""],["Pledged today","","","","","",all.pl,""],["Grand total with pledges","","","","",all.got+all.pl,"",""]);
+  const blob=new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teiman-harvest-day-report-6-dec-2026.csv";document.body.appendChild(a);a.click();a.remove();
+};
 hdRenderPad();
 $("fCancel").onclick=()=>fillForm(null);
 $("fDelete").onclick=()=>$("delBox").hidden=false;
