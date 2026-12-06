@@ -220,7 +220,9 @@ auth.onAuthStateChanged(u=>{
   $("signout").onclick=()=>auth.signOut();
   if(u.email!==SECRETARY){$("links").hidden=true;$("gate").hidden=false;$("app").hidden=true;$("gatemsg").textContent="This Google account can't change harvest records. Sign in with the secretary's account.";return}
   $("gate").hidden=true;$("app").hidden=false;$("links").hidden=false;
-  unsub=db.collection("entries").onSnapshot(q=>{entries=q.docs.map(d=>({...d.data(),_id:d.id}));render()},e=>toast("Couldn't load records: "+e.message));
+  let first=true;
+  unsub=db.collection("entries").onSnapshot(q=>{entries=q.docs.map(d=>({...d.data(),_id:d.id}));render();
+    if(first&&!q.metadata.fromCache){first=false;publish(entries).catch(()=>{})} /* refresh the public boards with every counted record */},e=>toast("Couldn't load records: "+e.message));
   db.doc("public/settings").get().then(s=>{if(s.exists)settings=s.data();renderTargets();$("showAll").checked=!!settings.showAll;$("showAll").disabled=false});
   fillForm(null);
 });
@@ -250,7 +252,7 @@ function render(){
   const list=entries.filter(x=>(!qe||x.event===qe)&&(!qd||(qd==="none"?!x.day:x.day===qd))&&(!qt||((x.name||"")+" "+(x.receipt||"")).toLowerCase().includes(qt)))
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.receipt||"").localeCompare(String(a.receipt||"")));
   $("count").textContent=`· ${list.length} shown`;
-  $("rows").innerHTML=list.length?list.map(x=>`<tr class="${x.status==="check"?"chk":""}"><td>${esc(x.receipt)||"—"}</td><td>${fdate(x.date)||'<span class="note">—</span>'}</td><td>${esc(x.name)}${x.memberNo?` <span class="note">(Sat no. ${esc(x.memberNo)})</span>`:""}${x.note?`<span class="sm">${esc(x.note)}</span>`:""}</td><td>${dayName(x.day)}</td><td>${evName(x.event)}${x.cat?`<span class="sm">${esc(catName(x.cat))}</span>`:""}${x.status==="check"?' <span class="pill">Check</span>':""}</td><td class="a">${Number(x.amount||0).toLocaleString("en-GH")}</td><td><button class="edit" data-id="${esc(x._id)}">Edit</button></td></tr>`).join(""):`<tr><td colspan="7" class="note">No payments match.</td></tr>`;
+  $("rows").innerHTML=list.length?list.map(x=>`<tr class="${x.status==="check"?"chk":""}"><td>${esc(x.receipt)||"—"}</td><td>${fdate(x.date)||'<span class="note">—</span>'}</td><td>${esc(x.name)}${x.memberNo?` <span class="note">(Sat no. ${esc(x.memberNo)})</span>`:""}${x.note?`<span class="sm">${esc(x.note)}</span>`:""}</td><td>${dayName(x.day)}</td><td>${evName(x.event)}${x.cat?`<span class="sm">${esc(catName(x.cat))}</span>`:""}${x.status==="check"?' <span class="pill">Check</span>':""}</td><td class="a">${TH.amt(x.amount).toLocaleString("en-GH")}</td><td><button class="edit" data-id="${esc(x._id)}">Edit</button></td></tr>`).join(""):`<tr><td colspan="7" class="note">No payments match.</td></tr>`;
   const s=TH.computeSummary(entries).events;
   const tot=Object.values(s).reduce((a,b)=>a+b.total,0);
   $("stats").innerHTML=[["Total 2026",tot]].concat(EVENTS.map(e=>[e[1],s[e[0]].total])).map(([n,v])=>`<div class="stat"><span>${n}</span><b>${fmt(v)}</b></div>`).join("");
@@ -301,7 +303,7 @@ const NAME_HINTS={chair:["Nana Appiagyei Dankawoso I (Chairman)","Mr. Kwadwo Mpi
 const NAME_LABEL={chair:"Who gave",levy:"Note",pledge:"Who pledged",other:"What is it for",song:"Note",digital:"Sender or reference"};
 let hd={cat:"envelope",day:"",org:"",method:""};
 function hdRenderPad(){
-  $("hdCats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${hd.cat===c.k}">${c.n}${c.day?"<small>needs a day born</small>":""}</button>`).join("");
+  $("hdCats").innerHTML=CATS.filter(c=>!c.hidden).map(c=>`<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${hd.cat===c.k}">${c.n}${c.day?"<small>needs a day born</small>":""}</button>`).join("");
   const cc=CATS.find(c=>c.k===hd.cat)||{},need=cc.day;
   $("hdDayWrap").hidden=!!(cc.org||cc.single);$("hdOrgWrap").hidden=!cc.org;$("hdMethWrap").hidden=!cc.method;
   $("hdMeths").innerHTML=METHODS.map(m=>`<button type="button" class="chip${!hd.method?" need":""}" data-meth="${esc(m)}" aria-pressed="${hd.method===m}">${esc(m)}</button>`).join("");
@@ -382,7 +384,7 @@ $("saveTargets").onclick=async()=>{
 $("export").onclick=()=>{
   if(!entries)return;
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const rows=[["Receipt","Date","Name","Day born","Harvest","Harvest-day item","Amount (GHS)","Pledged, not paid (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),catName(x.cat)+(x.org?" · "+x.org:"")+(x.method?" · "+x.method:""),x.cat==="pledge"?"":x.amount,x.cat==="pledge"?x.amount:"",x.memberNo,x.cat==="pledge"?"Pledge (not counted)":x.status==="ok"?"Counted":"Needs checking",x.note]));
+  const rows=[["Receipt","Date","Name","Day born","Harvest","Harvest-day item","Amount (GHS)","Pledged, not paid (GHS)","Saturday no.","Status","Note"]].concat([...entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(x=>[x.receipt,x.date,x.name,dayName(x.day),evName(x.event),catName(x.cat)+(x.org?" · "+x.org:"")+(x.method?" · "+x.method:""),x.cat==="pledge"?"":x.amount,x.cat==="pledge"?x.amount:"",x.memberNo,x.cat==="pledge"?"Pledge (not counted)":TH.counted(x)?"Counted":"Needs checking",x.note]));
   const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teiman-harvest-2026.csv";document.body.appendChild(a);a.click();a.remove();
 };

@@ -22,10 +22,17 @@ window.TH = (function () {
     { k: "song", n: "Song Ministration", single: true },
     { k: "digital", n: "MoMo, Bank Transfer & USSD", method: true },
     { k: "pledge", n: "Pledges (promised, not yet paid)" },
-    { k: "other", n: "Other" }
+    { k: "other", n: "Other" },
+    /* Not a counting-pad button: payments keyed in "Add a payment" (with a receipt) dated harvest day */
+    { k: "receipt", n: "Payments with receipts (today)", hidden: true }
   ];
   const METHODS = ["MoMo", "Bank Transfer", "USSD Code"];
   const ORGS = ["Women's Fellowship", "Men's Fellowship", "Choir", "Singing Band", "Guild", "MYF", "SUWMA", "Sunday School"];
+  /* A record counts unless it is flagged "Needs checking". Older/imported records may have no status
+     (or "OK", "counted"), and amounts may be text like "1,200" — count those too. */
+  const counted = x => String(x.status || "ok").trim().toLowerCase() !== "check";
+  const amt = v => { const n = Number(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : 0; };
+  const norm = (v, list) => { const t = String(v || "").trim().toLowerCase(); return list.find(k => t === k || t.startsWith(k)) || t; };
   let app = null;
   function init() {
     if (!window.firebase) return null;
@@ -39,10 +46,14 @@ window.TH = (function () {
     const hd = { days: Object.fromEntries(DAYS.map(d => [d, 0])), unassigned: 0, total: 0, count: 0,
       cats: Object.fromEntries(CATS.map(c => [c.k, 0])), orgs: Object.fromEntries(ORGS.map(o => [o, 0])), methods: Object.fromEntries(METHODS.map(m => [m, 0])), pledged: 0, pledgeCount: 0 };
     list.forEach(x => {
-      if (x.status !== "ok") return;
-      const a = Number(x.amount) || 0;
+      if (!counted(x)) return;
+      const a = amt(x.amount);
+      x = { ...x, day: norm(x.day, DAYS), event: norm(x.event, EVENTS) };
       if (x.cat === "pledge") { hd.pledged += a; hd.pledgeCount++; return; } /* promises are shown, not counted as money received */
-      if (x.cat && hd.cats[x.cat] !== undefined) {
+      /* A receipted payment for the Annual Harvest dated harvest day also counts as received today */
+      const hcat = x.cat || (x.event === "annual" && String(x.date || "").slice(0, 10) === HARVEST_DAY ? "receipt" : "");
+      if (hcat && hd.cats[hcat] !== undefined) {
+        x = { ...x, cat: hcat };
         hd.cats[x.cat] += a; hd.total += a; hd.count++;
         if (x.cat === "levy" && x.org) hd.orgs[x.org] = (hd.orgs[x.org] || 0) + a;
         if (x.cat === "digital" && x.method) hd.methods[x.method] = (hd.methods[x.method] || 0) + a;
@@ -58,9 +69,9 @@ window.TH = (function () {
   /* Saturday annual-harvest advance payments, by team-list number (no names) */
   function computeSaturday(list) {
     const groups = {};
-    list.filter(x => x.status === "ok" && x.event === "annual" && x.day === "sat" && !x.cat) /* advance payments only; harvest-day counts stay on the main board */.forEach(x => {
+    list.map(x => ({ ...x, day: norm(x.day, DAYS), event: norm(x.event, EVENTS) })).filter(x => counted(x) && x.event === "annual" && x.day === "sat" && !x.cat) /* advance payments only; harvest-day counts stay on the main board */.forEach(x => {
       const no = (x.memberNo && String(x.memberNo).trim()) || "group";
-      (groups[no] = groups[no] || []).push({ date: x.date || "", amount: Number(x.amount) || 0 });
+      (groups[no] = groups[no] || []).push({ date: x.date || "", amount: amt(x.amount) });
     });
     const rows = Object.keys(groups).sort((a, b) => {
       if (a === "group") return 1; if (b === "group") return -1;
@@ -76,5 +87,5 @@ window.TH = (function () {
     if (onSettings) db.doc("public/settings").onSnapshot(s => s.exists && onSettings(s.data()), () => {});
     if (onSaturday) db.doc("public/saturday").onSnapshot(s => s.exists && onSaturday(s.data()), () => {});
   }
-  return { config, DAYS, EVENTS, CATS, ORGS, METHODS, HARVEST_DAY, init, computeSummary, computeSaturday, watchPublic };
+  return { config, counted, amt, DAYS, EVENTS, CATS, ORGS, METHODS, HARVEST_DAY, init, computeSummary, computeSaturday, watchPublic };
 })();
