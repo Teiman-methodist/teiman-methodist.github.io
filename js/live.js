@@ -58,7 +58,7 @@ window.TH = (function () {
   /* Saturday annual-harvest advance payments, by team-list number (no names) */
   function computeSaturday(list) {
     const groups = {};
-    list.filter(x => x.status === "ok" && x.event === "annual" && x.day === "sat").forEach(x => {
+    list.filter(x => x.status === "ok" && x.event === "annual" && x.day === "sat" && !x.cat) /* advance payments only; harvest-day counts stay on the main board */.forEach(x => {
       const no = (x.memberNo && String(x.memberNo).trim()) || "group";
       (groups[no] = groups[no] || []).push({ date: x.date || "", amount: Number(x.amount) || 0 });
     });

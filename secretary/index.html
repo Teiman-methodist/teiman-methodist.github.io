@@ -276,7 +276,7 @@ $("form").addEventListener("submit",async ev=>{
   const data={receipt:$("fReceipt").value.trim(),date:$("fDate").value,name:$("fName").value.trim(),day:$("fDay").value,event:$("fEvent").value,amount:amt,
     memberNo:$("fDay").value==="sat"?$("fMember").value.trim():"",note:$("fNote").value.trim(),status:$("fCheck").checked?"check":"ok",source:"secretary",updatedAt:new Date().toISOString()};
   const prev=editing&&entries.find(x=>x._id===editing);
-  if(prev&&prev.cat)data.cat=prev.cat;
+  if(prev&&prev.cat){data.cat=prev.cat;if(prev.org)data.org=prev.org;if(prev.method)data.method=prev.method;if(prev.org)data.day="";}
   $("fSave").disabled=true;
   try{
     const id=editing||("p"+Date.now().toString(36));
