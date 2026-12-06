@@ -358,7 +358,9 @@ function eventData(sum,k){
 function activeSummary(){return (canEdit&&entries)?computeSummary(entries):summary}
 
 function renderTabs(){
-  const t=[{k:"overall",n:"Overall",s:"All of 2026"}].concat(EVENTS.map(e=>({k:e.k,n:e.n,s:fdate(e.d)})),[{k:"hday",n:"Harvest Day",s:"Live count · 6 Dec"}]);
+  const hdTab={k:"hday",n:"Harvest Day",s:"Live count · 6 Dec"};
+  const t=settings?.showAll?[{k:"overall",n:"Overall",s:"All of 2026"}].concat(EVENTS.map(e=>({k:e.k,n:e.n,s:fdate(e.d)})),[hdTab]):[hdTab];
+  if(!settings?.showAll)current="hday";
   $("tabs").innerHTML=t.map(x=>`<button class="tab" role="tab" data-k="${x.k}" aria-selected="${x.k===current}"><b>${x.n}</b><small>${x.s}</small></button>`).join("");
 }
 let lastAnimKey=null;
@@ -507,7 +509,7 @@ function setView(v){
 /* Events */
 $("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;current=b.dataset.k;renderBoard()});
 $("fs").addEventListener("click",async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){toast("Full screen is not available here. Use your browser's full-screen key (F11).")}});
-$("rotate").addEventListener("change",e=>{clearInterval(rotTimer);if(e.target.checked){const keys=["overall"].concat(EVENTS.map(x=>x.k),["hday"]);rotTimer=setInterval(()=>{current=keys[(keys.indexOf(current)+1)%keys.length];renderBoard()},15000)}});
+$("rotate").addEventListener("change",e=>{clearInterval(rotTimer);if(e.target.checked){const keys=settings?.showAll?["overall"].concat(EVENTS.map(x=>x.k),["hday"]):["hday"];rotTimer=setInterval(()=>{current=keys[(keys.indexOf(current)+1)%keys.length];renderBoard()},15000)}});
 $("vBoard").addEventListener("click",()=>setView("board"));
 $("vSec").addEventListener("click",()=>setView("secretary"));
 $("form").addEventListener("submit",saveEntry);
