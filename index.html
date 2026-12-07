@@ -433,6 +433,7 @@ function renderBoard(){
    (top.v>0?`<div class="lead"><span class="k">${CROWN} Leading · ${evLabel}</span><span class="who">${top.n} Borns</span><span class="akan">${top.a}</span><span class="amt num">${C(top.v)}</span></div>`
           :`<div class="lead church-lead"><img src="img/church.jpg" alt="Mt. Zion Methodist Church, Teiman"></div>`)+
    `<div class="totals"><span class="k">${current==="hday"?"Received today":"Total raised"}</span><span class="big num">${C(b.total)}</span>`+
+   (current==="hday"&&b.pledged>0?`<span class="sub num" style="font-weight:800">+ Pledges ${fmt(b.pledged)}${b.pledgeCount?` (${b.pledgeCount})`:""} = ${fmt((b.total||0)+(b.pledged||0))} with pledges</span>`:"")+
    (tgt?`<div class="prog" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${pct}" style="width:${animate?0:pct}%"></i></div><span class="sub num">${pct.toFixed(1)}% of ${fmt(tgt)} target · ${fmt(Math.max(0,tgt-b.total))} to go</span>`
         :current==="hday"?`<span class="sub num">Annual Harvest so far: ${fmt(sum?.events?.annual?.total)}${settings?.targets?.annual?` of ${fmt(settings.targets.annual)} target`:""}</span>`:`<span class="sub">No target set for this harvest</span>`)+`</div></div>`;
   if(current!=="hday"&&b.unassigned>split&&split>0)html+=`<p class="splitnote">${fmt(b.unassigned)} of this total is harvest-day money not yet split by day born. The ranking below covers the ${fmt(split)} that is.</p>`;
@@ -484,7 +485,7 @@ function renderDbs(){
   const ann=sum?.events?.annual?.days||{};
   const ranked=DAYS.map(d=>({...d,v:b.days[d.k]||0})).sort((a,c)=>c.v-a.v);
   $("dbsK").textContent=current==="hday"?"Annual Harvest · Received today":current==="overall"?"Harvest 2026 so far":evName(current);
-  $("dbsTot").textContent=fmt(b.total);
+  $("dbsTot").textContent=fmt(b.total)+(current==="hday"&&b.pledged>0?" + Pledges "+fmt(b.pledged)+" = "+fmt((b.total||0)+(b.pledged||0)):"");
   let h=ranked.map((r,i)=>`<div class="dbt${i===0&&r.v>0?" first":""}" data-k="${r.k}" role="button" tabindex="0"><span class="p num">${r.v>0?i+1:""}</span><span class="d">${r.n}</span><span class="a">${r.a}</span><span class="v num">${fmt(r.v)}</span>${current==="hday"?`<span class="s num">Annual so far: ${fmt(ann[r.k])}</span>`:""}</div>`).join("");
   h+=`<div class="dbt na"><span class="d">Not split by day born</span><span class="v num">${fmt(b.unassigned)}</span></div>`;
   $("dbsGrid").innerHTML=h;
